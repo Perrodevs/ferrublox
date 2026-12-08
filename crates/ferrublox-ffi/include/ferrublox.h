@@ -1,0 +1,32 @@
+#ifndef FERRUBLOX_H
+#define FERRUBLOX_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+enum {
+    FERRUBLOX_ARCH_UNKNOWN = 0,
+    FERRUBLOX_ARCH_ARM64 = 1,
+    FERRUBLOX_ARCH_X86_64 = 2,
+    FERRUBLOX_ARCH_OTHER = 4,
+    FERRUBLOX_HEADER_LIMIT = 65536
+};
+
+/* Static, NUL-terminated UTF-8. Valid for the library lifetime. Never free. */
+const char *ferrublox_version(void);
+
+/* Pass a readable, immutable file prefix for this call. The buffer remains the
+ * caller's property. Reads at most FERRUBLOX_HEADER_LIMIT bytes. Returns the
+ * OR of declared architectures, or zero for null, unknown, or incomplete input.
+ * This result describes the header only. Verify code signatures separately. */
+uint32_t ferrublox_architectures(const uint8_t *bytes, size_t len);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

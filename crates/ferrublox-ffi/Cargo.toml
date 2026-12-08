@@ -1,0 +1,13 @@
+[package]
+name = "ferrublox-ffi"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+ferrublox-core = { path = "../ferrublox-core" }

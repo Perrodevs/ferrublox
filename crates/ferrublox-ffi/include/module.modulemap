@@ -1,0 +1,4 @@
+module CFerruBlox {
+    header "ferrublox.h"
+    export *
+}
