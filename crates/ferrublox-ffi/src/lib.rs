@@ -21,10 +21,42 @@ pub unsafe extern "C" fn ferrublox_architectures(bytes: *const u8, len: usize) -
     ferrublox_core::architectures(prefix)
 }
 
+/// Returns a canonical positive place ID, or zero for invalid input.
+///
+/// # Safety
+/// For lengths 1–19, a non-null pointer must refer to one initialized
+/// allocation of at least `len` readable bytes, immutable for this call.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ferrublox_place_id(bytes: *const u8, len: usize) -> u64 {
+    if bytes.is_null() || !(1..=ferrublox_core::place_id::MAX_DIGITS).contains(&len) {
+        return 0;
+    }
+    // SAFETY: The caller owns this immutable input for the duration of the call.
+    let input = unsafe { slice::from_raw_parts(bytes, len) };
+    ferrublox_core::place_id::parse(input).map_or(0, |value| value.get() as u64)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::{ffi::CStr, ptr};
+
+    #[test]
+    fn place_id_abi_uses_zero_for_invalid_input() {
+        // SAFETY: Null and out-of-range lengths are explicitly accepted.
+        unsafe {
+            assert_eq!(ferrublox_place_id(ptr::null(), 1), 0);
+            assert_eq!(ferrublox_place_id(b"7".as_ptr(), usize::MAX), 0);
+            assert_eq!(ferrublox_place_id(b"7".as_ptr(), 0), 0);
+        }
+        for (input, expected) in [(b"13".as_slice(), 13), (b"+1", 0), (b"00", 0)] {
+            // SAFETY: Each input is an immutable static slice.
+            assert_eq!(
+                unsafe { ferrublox_place_id(input.as_ptr(), input.len()) },
+                expected
+            );
+        }
+    }
 
     #[test]
     fn exposes_a_static_c_version_string() {

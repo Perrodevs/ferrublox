@@ -1,5 +1,7 @@
-//! Read-only inspection of architecture declarations in Mach-O file prefixes.
+//! Portable validation of launch input and inspection of Mach-O file prefixes.
 #![forbid(unsafe_code)]
+
+pub mod place_id;
 
 pub const ARCH_ARM64: u32 = 1;
 pub const ARCH_X86_64: u32 = 2;

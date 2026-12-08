@@ -25,6 +25,12 @@ const char *ferrublox_version(void);
  * This result describes the header only. Verify code signatures separately. */
 uint32_t ferrublox_architectures(const uint8_t *bytes, size_t len);
 
+/* Validates 1–19 ASCII decimal digits in a borrowed, immutable byte buffer.
+ * Returns a place ID in 1..INT64_MAX (inclusive), or zero on invalid input.
+ * Leading zeroes count toward the length limit. A null pointer or a length
+ * outside that range always returns zero without reading the buffer. */
+uint64_t ferrublox_place_id(const uint8_t *bytes, size_t len);
+
 #ifdef __cplusplus
 }
 #endif

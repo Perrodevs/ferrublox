@@ -4,11 +4,11 @@ version = 4
 
 [[package]]
 name = "ferrublox-core"
-version = "0.0.1-dev"
+version = "0.1.0-alpha"
 
 [[package]]
 name = "ferrublox-ffi"
-version = "0.0.1-dev"
+version = "0.1.0-alpha"
 dependencies = [
  "ferrublox-core",
 ]
