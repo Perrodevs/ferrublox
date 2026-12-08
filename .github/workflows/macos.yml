@@ -1,0 +1,24 @@
+name: macOS ARM64
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  genesis:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify native runner and toolchain
+        run: |
+          test "$(uname -m)" = arm64
+          rustc -V
+          swift --version
+      - run: ./scripts/test
+      - run: ./scripts/package
+      - name: Verify archive
+        run: cd dist && shasum -a 256 -c SHA256SUMS.txt

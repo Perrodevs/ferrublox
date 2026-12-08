@@ -1,0 +1,11 @@
+#!/bin/bash
+source "$(dirname "$0")/env.sh"
+./scripts/build
+mkdir -p dist
+archive=FerruBlox-0.0.1-dev-arm64.zip
+stage="$(mktemp -d "$root/dist/.package.XXXXXX")"
+trap 'rm -rf "$stage"' EXIT
+ditto -c -k --norsrc --noextattr --keepParent build/FerruBlox.app "$stage/$archive"
+mv -f "$stage/$archive" "dist/$archive"
+(cd dist && shasum -a 256 "$archive" > SHA256SUMS.txt)
+echo "dist/$archive"

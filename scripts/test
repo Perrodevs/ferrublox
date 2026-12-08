@@ -1,0 +1,8 @@
+#!/bin/bash
+source "$(dirname "$0")/env.sh"
+cargo fmt --all -- --check
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo test --locked --workspace
+./scripts/audit
+cargo build --locked -p ferrublox-ffi
+swift test "${swift_args[@]}" -Xlinker "-L$root/target/debug"

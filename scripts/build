@@ -1,0 +1,37 @@
+#!/bin/bash
+source "$(dirname "$0")/env.sh"
+cargo build --locked --release -p ferrublox-ffi
+swift_args+=(-c release -Xlinker "-L$root/target/release")
+swift build "${swift_args[@]}" --product FerruBlox
+bin="$(swift build "${swift_args[@]}" --show-bin-path)/FerruBlox"
+mkdir -p "$root/build"
+stage="$(mktemp -d "$root/build/.bundle.XXXXXX")"
+trap 'rm -rf "$stage"' EXIT
+app="$stage/FerruBlox.app"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+install -m 755 "$bin" "$app/Contents/MacOS/FerruBlox"
+install -m 644 apps/macos/Info.plist "$app/Contents/Info.plist"
+"$root/scripts/icon" "$stage/Development.iconset" "$app/Contents/Resources/FerruBlox.icns"
+test "$(lipo -archs "$app/Contents/MacOS/FerruBlox")" = arm64
+codesign --force --sign - "$app"
+codesign --verify --strict "$app"
+# Swap directory trees atomically on macOS, including when two builds finish together.
+python3 - "$app" "$root/build/FerruBlox.app" <<'PYTHON'
+import ctypes
+import errno
+import os
+import sys
+
+source, destination = sys.argv[1:]
+try:
+    os.rename(source, destination)
+except OSError as error:
+    if error.errno not in (errno.ENOTEMPTY, errno.EEXIST):
+        raise
+    libc = ctypes.CDLL(None, use_errno=True)
+    rename_swap = 2  # RENAME_SWAP in the Darwin SDK
+    if libc.renamex_np(os.fsencode(source), os.fsencode(destination), rename_swap):
+        code = ctypes.get_errno()
+        raise OSError(code, os.strerror(code))
+PYTHON
+echo "build/FerruBlox.app"
