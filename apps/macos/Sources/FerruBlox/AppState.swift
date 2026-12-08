@@ -1,0 +1,87 @@
+import FerruPlatform
+import SwiftUI
+
+enum AppTheme: String, CaseIterable {
+    case system, light, dark
+
+    var scheme: ColorScheme? {
+        switch self {
+        case .system: return nil
+        case .light: return .light
+        case .dark: return .dark
+        }
+    }
+}
+
+enum AppLanguage: String, CaseIterable {
+    case system, es, en
+
+    var locale: Locale {
+        let preferred = Locale.preferredLanguages.first ?? "en"
+        let spanish = self == .es || (self == .system && preferred.lowercased().hasPrefix("es"))
+        return Locale(identifier: spanish ? "es" : "en")
+    }
+
+    func text(_ es: String, _ en: String) -> String {
+        locale.identifier == "es" ? es : en
+    }
+}
+
+enum Panel: String, CaseIterable {
+    case general, appearance, diagnostics, about
+
+    func title(_ language: AppLanguage) -> String {
+        switch self {
+        case .general: return "General"
+        case .appearance: return language.text("Apariencia", "Appearance")
+        case .diagnostics: return language.text("Diagnóstico", "Diagnostics")
+        case .about: return language.text("Acerca de", "About")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .general: return "switch.2"
+        case .appearance: return "circle.lefthalf.filled"
+        case .diagnostics: return "waveform.path.ecg"
+        case .about: return "info.circle"
+        }
+    }
+}
+
+@MainActor
+final class AppState: ObservableObject {
+    @Published var panel: Panel? = .general
+    @Published private(set) var report: RobloxReport?
+    @Published private(set) var inspecting = false
+    @Published private(set) var updatedAt: Date?
+
+    func refresh() async {
+        guard !inspecting else { return }
+        inspecting = true
+        defer { inspecting = false }
+        report = await Task.detached(priority: .userInitiated) {
+            RobloxInspector().inspect()
+        }.value
+        updatedAt = Date()
+    }
+}
+
+extension RobloxSignature {
+    func description(_ language: AppLanguage) -> String {
+        switch self {
+        case .official: return language.text("Roblox Corporation · Verificada", "Roblox Corporation · Verified")
+        case .validOtherPublisher: return language.text("Válida · Editor sin verificar", "Valid · Publisher unverified")
+        case .unsigned: return language.text("Sin firma", "Unsigned")
+        case .invalid: return language.text("Firma inválida", "Invalid signature")
+        case .unavailable: return language.text("Sin verificar", "Unverified")
+        }
+    }
+}
+
+extension RobloxInstallation {
+    func architectureText(_ language: AppLanguage) -> String {
+        guard !architectures.isEmpty else { return language.text("Desconocida", "Unknown") }
+        return architectures.map { $0 == "other" ? language.text("Otra", "Other") : $0 }.joined(separator: " · ")
+    }
+}
