@@ -5,12 +5,26 @@ struct MainWindow: View {
     @Binding var theme: AppTheme
     @Binding var language: AppLanguage
     @EnvironmentObject private var state: AppState
+    @EnvironmentObject private var launch: LaunchController
+    @Environment(\.colorSchemeContrast) private var contrast
+    @State private var placeID = ""
+    @State private var copyStatus: Bool?
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         NavigationSplitView {
             List(Panel.allCases, id: \.self, selection: $state.panel) { panel in
                 Label(panel.title(language), systemImage: panel.symbol)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 3)
+                    .padding(.horizontal, 4)
+                    .foregroundStyle(state.panel == panel && contrast == .standard ? Color.white : .primary)
+                    .background {
+                        if state.panel == panel && contrast == .standard {
+                            RoundedRectangle(cornerRadius: 5)
+                                .fill(Color(red: 0.61, green: 0.25, blue: 0.10))
+                        }
+                    }
                     .tag(panel)
                     .accessibilityIdentifier("nav." + panel.rawValue)
             }
@@ -51,6 +65,9 @@ struct MainWindow: View {
             }
         }
         .frame(minWidth: 635, minHeight: 435)
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didLaunchApplicationNotification), perform: updateOnPlayerEvent)
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didTerminateApplicationNotification), perform: updateOnPlayerEvent)
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification), perform: updateOnPlayerEvent)
         .task {
             if state.report == nil { await state.refresh() }
         }
@@ -90,12 +107,35 @@ struct MainWindow: View {
         }
         Section(language.text("Lanzamiento", "Launch")) {
             Button {
-                openWindow(id: "preview")
+                begin(place: nil)
             } label: {
-                Label(language.text("Vista previa de lanzamiento", "Launch preview"), systemImage: "macwindow")
+                Label(language.text("Abrir Roblox", "Open Roblox"), systemImage: "play.fill")
             }
-            .accessibilityIdentifier("launch.preview")
+            .buttonStyle(.borderedProminent)
+            .accessibilityIdentifier("launch.player")
+            HStack {
+                TextField(language.text("Place ID de la experiencia", "Experience Place ID"), text: $placeID)
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("launch.placeID")
+                    .onSubmit { if !placeID.isEmpty && !launch.busy { begin(place: placeID) } }
+                Button(language.text("Abrir experiencia", "Open experience")) { begin(place: placeID) }
+                    .disabled(placeID.isEmpty)
+                    .accessibilityIdentifier("launch.experience")
+            }
         }
+        .disabled(launch.busy)
+    }
+
+    private func begin(place: String?) {
+        guard !launch.busy else { return }
+        openWindow(id: "launcher")
+        launch.start(place: place, state: state)
+    }
+
+    private func updateOnPlayerEvent(_ event: Notification) {
+        guard let app = event.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+              app.bundleIdentifier == "com.roblox.RobloxPlayer" else { return }
+        Task { await state.refresh() }
     }
 
     private var appearance: some View {
@@ -137,8 +177,42 @@ struct MainWindow: View {
                     LabeledContent(language.text("Firma", "Signature"), value: app.signature.description(language))
                 }
             }
+            Section(language.text("Último lanzamiento", "Last launch")) {
+                if let last = launch.last {
+                    LabeledContent(language.text("Resultado", "Result"), value: last.outcome.title(language))
+                    LabeledContent(language.text("Duración", "Duration"), value: "\(Int(last.duration * 1000)) ms")
+                    if let pid = last.pid {
+                        LabeledContent(language.text("PID confirmado al abrir", "PID confirmed at launch"), value: String(pid))
+                    }
+                } else {
+                    Text(language.text("Sin lanzamientos en esta sesión.", "No launches in this session."))
+                        .foregroundStyle(.secondary)
+                }
+                if !launch.failures.isEmpty {
+                    ForEach(Array(launch.failures.enumerated()), id: \.offset) { _, failure in
+                        Label(failure.message(language), systemImage: "exclamationmark.circle")
+                    }
+                }
+            }
+            Section(language.text("Conectividad local", "Local connectivity")) {
+                LabeledContent(language.text("Estado", "Status"), value: launch.network.title(language))
+                Button(language.text("Comprobar ruta de red", "Check network path")) { launch.checkNetwork() }
+                    .disabled(launch.network == .checking)
+            }
             Section(language.text("Motor de inspección", "Inspection engine")) {
                 LabeledContent("Rust", value: report.engineVersion)
+                Button {
+                    let pasteboard = NSPasteboard.general
+                    pasteboard.clearContents()
+                    copyStatus = pasteboard.setString(launch.anonymized(report: report, language: language), forType: .string)
+                } label: {
+                    Label(language.text("Copiar informe anonimizado", "Copy anonymized report"), systemImage: "doc.on.doc")
+                }
+                .accessibilityIdentifier("diagnostics.copy")
+                if let copyStatus {
+                    Text(copyStatus ? language.text("Informe copiado.", "Report copied.") : language.text("No se pudo copiar el informe.", "Could not copy the report."))
+                        .font(.caption)
+                }
             }
         } else {
             inspectionStatus

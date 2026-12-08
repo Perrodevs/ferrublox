@@ -56,13 +56,18 @@ final class AppState: ObservableObject {
     @Published private(set) var inspecting = false
     @Published private(set) var updatedAt: Date?
 
+    private var needsRefresh = false
+
     func refresh() async {
-        guard !inspecting else { return }
+        guard !inspecting else { needsRefresh = true; return }
         inspecting = true
         defer { inspecting = false }
-        report = await Task.detached(priority: .userInitiated) {
-            RobloxInspector().inspect()
-        }.value
+        repeat {
+            needsRefresh = false
+            report = await Task.detached(priority: .userInitiated) {
+                RobloxInspector().inspect()
+            }.value
+        } while needsRefresh
         updatedAt = Date()
     }
 }

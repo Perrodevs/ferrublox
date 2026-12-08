@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct FerruBloxApp: App {
     @StateObject private var state = AppState()
+    @StateObject private var launch = LaunchController()
     @AppStorage("appearance.theme") private var theme: AppTheme = .system
     @AppStorage("appearance.language") private var language: AppLanguage = .system
 
@@ -10,6 +11,7 @@ struct FerruBloxApp: App {
         Window("FerruBlox", id: "main") {
             MainWindow(theme: $theme, language: $language)
                 .environmentObject(state)
+                .environmentObject(launch)
                 .environment(\.locale, language.locale)
                 .preferredColorScheme(theme.scheme)
                 .tint(.orange)
@@ -30,9 +32,10 @@ struct FerruBloxApp: App {
             }
         }
 
-        Window(Text(verbatim: language.text("Vista previa de lanzamiento", "Launch preview")), id: "preview") {
-            LaunchPreview(language: language)
+        Window(Text(verbatim: language.text("Lanzamiento de Roblox", "Roblox launch")), id: "launcher") {
+            LaunchWindow(language: language)
                 .environmentObject(state)
+                .environmentObject(launch)
                 .environment(\.locale, language.locale)
                 .preferredColorScheme(theme.scheme)
                 .tint(.orange)
