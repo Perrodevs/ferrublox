@@ -1,0 +1,12 @@
+/target/
+/build/
+/dist/
+.build/
+.swiftpm/
+.DS_Store
+xcuserdata/
+*.xcuserstate
+.private/
+.env
+.env.*
+!.env.example
