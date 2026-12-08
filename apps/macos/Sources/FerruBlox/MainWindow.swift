@@ -7,36 +7,50 @@ struct MainWindow: View {
     @EnvironmentObject private var state: AppState
     @EnvironmentObject private var launch: LaunchController
     @Environment(\.colorSchemeContrast) private var contrast
+    @FocusState private var sidebarFocused: Bool
     @State private var placeID = ""
     @State private var copyStatus: Bool?
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         NavigationSplitView {
-            List(Panel.allCases, id: \.self) { panel in
-                let selected = state.panel == panel
-                Button {
-                    state.panel = panel
-                } label: {
-                    Label(panel.title(language), systemImage: panel.symbol)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.vertical, 4)
-                        .padding(.horizontal, 6)
-                        .foregroundStyle(selected ? Color.white : .primary)
-                        .background {
-                            if selected {
-                                RoundedRectangle(cornerRadius: 5)
-                                    .fill(contrast == .increased ? Color(red: 0.40, green: 0.15, blue: 0.04) : Color(red: 0.61, green: 0.25, blue: 0.10))
+            ScrollView {
+                VStack(alignment: .leading, spacing: 3) {
+                    ForEach(Panel.allCases, id: \.self) { panel in
+                        let selected = state.panel == panel
+                        Button {
+                            state.panel = panel
+                            sidebarFocused = true
+                        } label: {
+                            Label {
+                                Text(panel.title(language))
+                            } icon: {
+                                Image(systemName: panel.symbol)
+                                    .foregroundStyle(selected ? Color.white : .orange)
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 5)
+                            .padding(.horizontal, 8)
+                            .foregroundStyle(selected ? Color.white : .primary)
+                            .background {
+                                if selected {
+                                    RoundedRectangle(cornerRadius: 5)
+                                        .fill(contrast == .increased ? Color(red: 0.40, green: 0.15, blue: 0.04) : Color(red: 0.61, green: 0.25, blue: 0.10))
+                                }
+                            }
+                            .contentShape(Rectangle())
                         }
-                        .contentShape(Rectangle())
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                        .accessibilityIdentifier("nav." + panel.rawValue)
+                    }
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selected ? .isSelected : [])
-                .accessibilityIdentifier("nav." + panel.rawValue)
-                .listRowInsets(EdgeInsets(top: 1, leading: 0, bottom: 1, trailing: 0))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
             }
-            .listStyle(.sidebar)
+            .accessibilityLabel(language.text("Barra lateral", "Sidebar"))
+            .focusable()
+            .focused($sidebarFocused)
             .onMoveCommand { direction in
                 let panels = Panel.allCases
                 guard let current = state.panel, let index = panels.firstIndex(of: current) else { return }
