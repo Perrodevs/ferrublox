@@ -18,7 +18,7 @@ public struct RobloxInstallation: Sendable {
 
 public struct RobloxReport: Sendable {
     public let installations: [RobloxInstallation]
-    /// A GUI process declares the player bundle identifier. Signature status is reported separately.
+    /// A signed official player is running as a regular GUI application.
     public let isRunning: Bool
     public let engineVersion: String
 }
@@ -31,11 +31,16 @@ public struct RobloxInspector: Sendable {
     /// Runs synchronous disk and signature checks. Call from a background task.
     public func inspect() -> RobloxReport {
         let running = NSRunningApplication.runningApplications(withBundleIdentifier: Self.playerID)
+        let active = PlayerWorkspace.observations(running).contains { $0.isRegular && $0.session != nil }
+        return inspect(candidates: Self.candidates(running: running), isRunning: active)
+    }
+
+    static func candidates(running: [NSRunningApplication]) -> [URL] {
         var candidates = NSWorkspace.shared.urlsForApplications(withBundleIdentifier: Self.playerID)
         let directories = FileManager.default.urls(for: .applicationDirectory, in: [.localDomainMask, .userDomainMask])
         candidates += directories.map { $0.appendingPathComponent("Roblox.app", isDirectory: true) }
         candidates += running.compactMap(\.bundleURL)
-        return inspect(candidates: candidates, isRunning: !running.isEmpty)
+        return candidates
     }
 
     func inspect(candidates: [URL], isRunning: Bool) -> RobloxReport {
@@ -52,7 +57,7 @@ public struct RobloxInspector: Sendable {
         )
     }
 
-    private static func installation(at url: URL) -> RobloxInstallation? {
+    static func installation(at url: URL) -> RobloxInstallation? {
         // Read fresh metadata on every refresh, including in-place client updates.
         guard let info = readMetadata(at: url),
               info["CFBundleIdentifier"] as? String == playerID else { return nil }
@@ -67,7 +72,7 @@ public struct RobloxInspector: Sendable {
         )
     }
 
-    private static func readMetadata(at url: URL) -> [String: Any]? {
+    static func readMetadata(at url: URL) -> [String: Any]? {
         guard let bytes = boundedRead(in: url, relativePath: "Contents/Info.plist", limit: 1_048_577),
               bytes.count <= 1_048_576 else { return nil }
         return (try? PropertyListSerialization.propertyList(from: bytes, format: nil)) as? [String: Any]
@@ -98,7 +103,7 @@ public struct RobloxInspector: Sendable {
     }
 
     // The installed Developer ID release's designated requirement pins these identifiers.
-    private static let publisherRequirement = """
+    static let publisherRequirement = """
         identifier "com.roblox.RobloxPlayer" and anchor apple generic
         and certificate 1[field.1.2.840.113635.100.6.2.6] exists
         and certificate leaf[field.1.2.840.113635.100.6.1.13] exists
