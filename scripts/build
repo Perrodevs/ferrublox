@@ -10,6 +10,8 @@ trap 'rm -rf "$stage"' EXIT
 app="$stage/FerruBlox.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 install -m 755 "$bin" "$app/Contents/MacOS/FerruBlox"
+# Drop local object-file references from the Mach-O debug symbol table before signing.
+xcrun strip -S -x "$app/Contents/MacOS/FerruBlox"
 install -m 644 apps/macos/Info.plist "$app/Contents/Info.plist"
 "$root/scripts/icon" "$stage/Development.iconset" "$app/Contents/Resources/FerruBlox.icns"
 test "$(lipo -archs "$app/Contents/MacOS/FerruBlox")" = arm64
@@ -23,6 +25,11 @@ import os
 import sys
 
 source, destination = sys.argv[1:]
+# Some linkers retain the full path of each object file in N_OSO records.
+with open(os.path.join(source, "Contents/MacOS/FerruBlox"), "rb") as binary:
+    data = binary.read()
+if any(os.fsencode(path) + b"/" in data for path in (os.path.expanduser("~"), os.getcwd())):
+    raise SystemExit("Release executable contains a local build path.")
 try:
     os.rename(source, destination)
 except OSError as error:
