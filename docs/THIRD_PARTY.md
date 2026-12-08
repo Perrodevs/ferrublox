@@ -14,3 +14,5 @@ La propuesta MIT para el código original se sostiene en una implementación pro
 ## Registro de incorporaciones
 
 Vacío en Phase 00. Antes de incorporar un fragmento, registrar proyecto, autor, URL canónica, SHA, ruta y símbolo original. Adjuntar la licencia y avisos aplicables, describir modificaciones, señalar archivos de destino y documentar el resultado de pruebas con el SDK y cliente objetivo. Traducir una función a otro lenguaje también requiere revisar su procedencia. Los candidatos evaluados se detallan en [el inventario](UPSTREAM_MAP.md).
+
+Phase 01 incorpora llamadas al SDK del sistema y la sintaxis pública del protocolo de Roblox. Los cinco upstreams se consultaron como referencia sin importar fragmentos. [Mapa por función y revisión](RESEARCH-01.md)

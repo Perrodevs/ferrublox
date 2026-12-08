@@ -1,12 +1,20 @@
 # Entrega futura al agente de Windows
 
-Trabaja directamente en la PC Windows una vez que macOS esté completo, estable y verificado. Clona **Perrodevs/ferrublox**. Conserva el nombre FerruBlox, la identidad poshoDEV, la numeración de versiones y la marca que apruebe el titular.
+Trabaja directamente en la PC Windows una vez que macOS esté completo, estable y verificado. Clona **Perrodevs/ferrublox**. Conserva el nombre FerruBlox, la identidad poshoDEV, la numeración de versiones y la marca Pliegue aprobada.
 
 1. Ejecuta `cargo test --workspace --locked` en la PC antes de implementar cambios. Los tests del núcleo usan bytes sintéticos. El lector Mach-O reconoce un formato de archivo únicamente.
 2. Toma el contrato semántico de [arquitectura](ARCHITECTURE.md) como referencia. Añade en ese momento el adaptador Windows para descubrir instalaciones, verificar editor y consultar procesos con APIs de Windows. Evalúa por separado los canales de distribución presentes en esa PC.
 3. Conserva los estados ausente, desconocido y firma no verificable como resultados explícitos. Un nombre de ejecutable nunca basta para validar al editor. Implementa y prueba la lectura de PE únicamente al comenzar ese port.
 4. Usa almacenamiento propio de la app y conserva los valores semánticos de idioma y tema. La ubicación física y los formatos internos pueden ser nativos de cada plataforma.
-5. Verifica la experiencia de lanzamiento con el cliente oficial y sus contratos vigentes cuando se autorice esa función. El adaptador de lanzamiento de la fase actual carece de operaciones ejecutables.
+5. Implementa el contrato de lanzamiento descrito abajo cuando comience la fase Windows.
 6. Ejecuta pruebas reales en PC y añade una matriz de CI cuando exista código Windows. Mantén verdes las pruebas existentes en macOS.
 
 La primera versión comparte el núcleo y documenta contratos de comportamiento. Los tipos específicos de AppKit, Security y SwiftUI viven en la app macOS.
+
+## Contrato de lanzamiento de la Alpha
+
+- Entrada: cliente principal o un Place ID decimal. Reutiliza el validador Rust que devuelve un entero positivo de hasta 63 bits o cero para entrada inválida. El adaptador forma el destino desde el número canónico.
+- Selección: comprobar identidad de editor y ubicación de la distribución local antes de entregar la petición. En Windows habrá que investigar el equivalente oficial para cada canal. Respetar la selección explícita incluso si otro programa registró el protocolo.
+- Operación: serializar peticiones, distinguir proceso auxiliar y sesión interactiva, reutilizar la sesión oficial cuando proceda. Tras la entrega, confirmar el proceso con identidad del sistema operativo y registrar la duración con reloj monotónico.
+- Estados de interfaz: detectar, validar, entregar y confirmar. Cancelar durante la preparación. Una vez entregada, la petición pertenece al cliente. Un resultado positivo acredita apertura o entrega, según la operación.
+- Diagnóstico: guardar en memoria únicamente categorías de error y resultado. Omitir PID, ruta, enlace, Place ID y datos de cuenta del informe copiable. Probar cliente ausente, conflicto de firmas, entrada inválida, doble clic, cambio del PID y cierre del cliente.
