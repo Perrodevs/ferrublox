@@ -13,22 +13,36 @@ struct MainWindow: View {
 
     var body: some View {
         NavigationSplitView {
-            List(Panel.allCases, id: \.self, selection: $state.panel) { panel in
-                Label(panel.title(language), systemImage: panel.symbol)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 3)
-                    .padding(.horizontal, 4)
-                    .foregroundStyle(state.panel == panel && contrast == .standard ? Color.white : .primary)
-                    .background {
-                        if state.panel == panel && contrast == .standard {
-                            RoundedRectangle(cornerRadius: 5)
-                                .fill(Color(red: 0.61, green: 0.25, blue: 0.10))
+            List(Panel.allCases, id: \.self) { panel in
+                let selected = state.panel == panel
+                Button {
+                    state.panel = panel
+                } label: {
+                    Label(panel.title(language), systemImage: panel.symbol)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 4)
+                        .padding(.horizontal, 6)
+                        .foregroundStyle(selected ? Color.white : .primary)
+                        .background {
+                            if selected {
+                                RoundedRectangle(cornerRadius: 5)
+                                    .fill(contrast == .increased ? Color(red: 0.40, green: 0.15, blue: 0.04) : Color(red: 0.61, green: 0.25, blue: 0.10))
+                            }
                         }
-                    }
-                    .tag(panel)
-                    .accessibilityIdentifier("nav." + panel.rawValue)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityIdentifier("nav." + panel.rawValue)
+                .listRowInsets(EdgeInsets(top: 1, leading: 0, bottom: 1, trailing: 0))
             }
             .listStyle(.sidebar)
+            .onMoveCommand { direction in
+                let panels = Panel.allCases
+                guard let current = state.panel, let index = panels.firstIndex(of: current) else { return }
+                if direction == .down && index + 1 < panels.count { state.panel = panels[index + 1] }
+                if direction == .up && index > 0 { state.panel = panels[index - 1] }
+            }
             .navigationSplitViewColumnWidth(min: 155, ideal: 180, max: 225)
             .navigationTitle("FerruBlox")
         } detail: {
@@ -112,6 +126,7 @@ struct MainWindow: View {
                 Label(language.text("Abrir Roblox", "Open Roblox"), systemImage: "play.fill")
             }
             .buttonStyle(.borderedProminent)
+            .tint(Color(red: 0.61, green: 0.25, blue: 0.10))
             .accessibilityIdentifier("launch.player")
             HStack {
                 TextField(language.text("Place ID de la experiencia", "Experience Place ID"), text: $placeID)
