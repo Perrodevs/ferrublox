@@ -1,13 +1,7 @@
 # Identidad e interfaz
 
-![Comparativa de las tres propuestas](../assets/branding/propuestas.png)
+FerruBlox utiliza **Pliegue** y el inspector lateral aprobados para Phase 01. La F se construye con dos caras planas sobre un fondo carbón. El recurso maestro es [pliegue.svg](../assets/branding/pliegue.svg). El empaquetado genera el icono nativo ICNS desde 16 hasta 1024 píxeles. La ventana compacta usa el icono que incorpora el propio bundle.
 
-| Identidad | Rasgo del isotipo | Interfaz propuesta |
-| --- | --- | --- |
-| Pliegue | Una F recortada en una lámina de cobre. Dos caras planas sugieren el pliegue a tamaños pequeños. | Inspector con barra lateral por sección y campos alineados en la vista de detalle. |
-| Encastre | Dos piezas trabadas dibujan una B abierta. El espacio negativo separa las piezas. | Lista de instalaciones y detalle de la selección, útil para comparar varias copias. |
-| Viruta | Una cinta enrollada deja una abertura diagonal que se distingue en el Dock. | Consola compacta con estado del cliente y acceso al diagnóstico. |
+La interfaz mantiene NavigationSplitView, tipografía del sistema y navegación por teclado. Los iconos de sección usan naranja. La selección tiene texto y estado semántico de la lista de macOS. El cambio de tema se aplica en ambas ventanas.
 
-Los originales vectoriales y las tres maquetas están en [branding](../assets/branding/). La lámina contiene bocetos. Las capturas reales se describen en [QA](QA.md).
-
-La compilación de desarrollo usa un icono provisional independiente: una F tipográfica con un punto naranja. La navegación funcional emplea componentes de sistema, acento naranja, tipografía nativa y selección persistente de idioma y tema. La identidad definitiva queda abierta para la revisión con poshoDEV.
+La [comparativa inicial](../assets/branding/propuestas.png) conserva las tres propuestas de Phase 00.
