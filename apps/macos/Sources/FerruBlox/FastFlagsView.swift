@@ -139,7 +139,7 @@ struct FastFlagsView: View {
                 }.accessibilityIdentifier("flags.category")
                 Picker(language.text("Estado", "Status"), selection: $status) {
                     Text(language.text("Todos", "All")).tag("")
-                    ForEach(Set(entries.map(\.compatibility)).sorted(), id: \.self) { Text(language.flagLabel($0)).tag($0) }
+                    ForEach(Set(entries.map(\.compatibility)).sorted(), id: \.self) { Text(language.flagCompatibility($0)).tag($0) }
                 }.accessibilityIdentifier("flags.status")
             }.controlSize(.small)
             if filtered.isEmpty && session.catalog != nil {
