@@ -28,7 +28,7 @@ enum AppLanguage: String, CaseIterable {
 }
 
 enum Panel: String, CaseIterable {
-    case general, appearance, diagnostics, about, fastFlags
+    case general, fastFlags, appearance, diagnostics, about
 
     func title(_ language: AppLanguage) -> String {
         switch self {

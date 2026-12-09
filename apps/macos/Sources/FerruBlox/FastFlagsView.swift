@@ -153,11 +153,24 @@ struct FastFlagsView: View {
                                 Text(entry.id).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Text(language.flagLabel(entry.compatibility)).font(.caption).foregroundStyle(.secondary)
+                            Label(language.flagCompatibility(entry.compatibility), systemImage: language.flagCompatibilitySymbol(entry.compatibility))
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(.secondary)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(.primary.opacity(0.06), in: Capsule())
                             Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
                         }.contentShape(Rectangle()).padding(.vertical, 3)
-                    }.buttonStyle(.plain).accessibilityIdentifier("flags.entry." + entry.id)
-                }.listStyle(.inset)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("flags.entry." + entry.id)
+                    .listRowSeparator(.visible)
+                    .listRowSeparatorTint(.primary.opacity(0.12))
+                    .listRowBackground(Color.clear)
+                }
+                .listStyle(.inset)
+                .scrollContentBackground(.hidden)
+                .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
             }
             if let version = session.catalog?.version {
                 Text(language.text("Versión del catálogo", "Catalog version") + " " + version)

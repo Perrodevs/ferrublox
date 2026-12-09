@@ -1,6 +1,24 @@
 import Foundation
 
 extension AppLanguage {
+    func flagCompatibility(_ key: String) -> String {
+        if key == "experimental" {
+            return text("Mac sin verificar", "Mac unverified")
+        }
+        return flagLabel(key)
+    }
+
+    func flagCompatibilitySymbol(_ key: String) -> String {
+        switch key {
+        case "compatible": return "checkmark.circle"
+        case "experimental": return "questionmark.circle"
+        case "restricted": return "lock"
+        case "unsupported": return "minus.circle"
+        case "obsolete": return "clock.arrow.circlepath"
+        default: return "info.circle"
+        }
+    }
+
     func flagLabel(_ key: String) -> String {
         switch key {
         case "catalog": return text("Catálogo", "Catalog")

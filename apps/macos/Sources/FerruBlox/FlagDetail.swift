@@ -23,7 +23,7 @@ struct FlagDetail: View {
             Form {
                 Section {
                     Text(language.text(entry.description, entry.description_en))
-                    LabeledContent(language.text("Compatibilidad", "Compatibility"), value: language.flagLabel(entry.compatibility))
+                    LabeledContent(language.text("Compatibilidad", "Compatibility"), value: language.flagCompatibility(entry.compatibility))
                     Text(language.text(entry.evidence, entry.evidence_en)).font(.callout).foregroundStyle(.secondary)
                 }
                 Section(language.text("Valor local", "Local value")) {

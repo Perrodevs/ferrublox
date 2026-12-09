@@ -137,7 +137,7 @@ final class LaunchController: ObservableObject {
     // Only typed outcomes, reviewed vocabulary and numeric official versions are exported.
     func anonymized(report: RobloxReport?, language: AppLanguage) -> String {
         let l = language
-        let engine = report?.engineVersion ?? "0.2.0-alpha"
+        let engine = report?.engineVersion ?? "0.2.1-alpha"
         var lines = ["FerruBlox \(engine) · macOS ARM64"]
         if let report {
             lines.append(l.text("Instalaciones", "Installations") + " · " + String(report.installations.count))
