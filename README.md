@@ -32,6 +32,7 @@ En una Mac Apple Silicon con Xcode, Python 3.11+ y Rust 1.89+ con Cargo, ejecuta
 - [Entorno y compatibilidad](docs/COMPATIBILITY.md)
 - [Investigación e inventario de upstreams](docs/RESEARCH-01.md)
 - [Identidad e interfaz](docs/DESIGN.md)
+- [QA de 0.4.0](docs/QA-04.md) · [Rendimiento de 0.4.0](docs/PERFORMANCE_04.md)
 - [QA de 0.3.1](docs/QA-031.md) · [Memoria y arranque](docs/PERFORMANCE_031.md)
 - [Pruebas y mediciones de 0.3.0](docs/QA-03.md)
 - [Pruebas de 0.2.1](docs/QA-021.md)
