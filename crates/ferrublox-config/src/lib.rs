@@ -8,8 +8,8 @@ use document::Document;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Value, json, value::RawValue};
 use std::{collections::BTreeMap, io, path::Path, sync::LazyLock};
-pub use store::CustomizationDirectory;
 use store::Store;
+pub use store::{AppArea, AppDirectory};
 
 pub const REQUEST_LIMIT: usize = 16 * 1024 * 1024;
 const CATALOG_JSON: &str = include_str!("../../../assets/data/fastflags.json");

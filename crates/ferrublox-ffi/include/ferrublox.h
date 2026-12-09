@@ -47,6 +47,12 @@ void ferrublox_performance_free(char *response);
 char *ferrublox_customization_request(const uint8_t *bytes, size_t len);
 void ferrublox_customization_free(char *response);
 
+/* Local experience library. Borrowed immutable UTF-8 JSON request up to 32 KiB.
+ * Release the owned JSON response with ferrublox_library_free. */
+char *ferrublox_library_request(const uint8_t *bytes, size_t len);
+void ferrublox_library_free(char *response);
+
+
 #ifdef __cplusplus
 }
 #endif

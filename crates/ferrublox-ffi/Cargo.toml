@@ -14,3 +14,4 @@ ferrublox-core = { path = "../ferrublox-core" }
 ferrublox-config = { path = "../ferrublox-config" }
 ferrublox-performance = { path = "../ferrublox-performance" }
 ferrublox-customization = { path = "../ferrublox-customization" }
+ferrublox-library = { path = "../ferrublox-library" }

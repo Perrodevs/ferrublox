@@ -96,6 +96,24 @@ pub unsafe extern "C" fn ferrublox_customization_request(
     }
 }
 
+/// Processes a local experience library request, borrowing input up to 32 KiB.
+///
+/// # Safety
+/// Non-null inputs of length 1 through 32 KiB must be readable, immutable
+/// buffers for this call. Release the result with `ferrublox_library_free`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ferrublox_library_request(bytes: *const u8, len: usize) -> *mut c_char {
+    // SAFETY: The same pointer and length requirements apply to this request.
+    unsafe {
+        json_request(
+            bytes,
+            len,
+            ferrublox_library::REQUEST_LIMIT,
+            ferrublox_library::request,
+        )
+    }
+}
+
 unsafe fn json_request(
     bytes: *const u8,
     len: usize,
@@ -151,6 +169,17 @@ pub unsafe extern "C" fn ferrublox_customization_free(response: *mut c_char) {
     unsafe { ferrublox_config_free(response) }
 }
 
+/// Releases a response from `ferrublox_library_request`.
+///
+/// # Safety
+/// A non-null pointer must be the unmodified, still-owned result of that
+/// request. It must never be accessed again. Null is accepted.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ferrublox_library_free(response: *mut c_char) {
+    // SAFETY: Both request functions return identical CString allocations.
+    unsafe { ferrublox_config_free(response) }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -174,6 +203,30 @@ mod tests {
             assert!(CStr::from_ptr(ptr).to_str().unwrap().contains("too_large"));
             ferrublox_performance_free(ptr);
             ferrublox_performance_free(std::ptr::null_mut());
+        }
+    }
+
+    #[test]
+    fn library_abi_allocates_json_and_bounds_untrusted_lengths() {
+        let input = br#"{"op":"parse","input":"https://www.roblox.com/games/42/Foo?track=x"}"#;
+        // SAFETY: The immutable static slice stays readable for the entire call;
+        // each response is read while owned and passed to its release function once.
+        unsafe {
+            let pointer = ferrublox_library_request(input.as_ptr(), input.len());
+            assert_eq!(
+                CStr::from_ptr(pointer).to_bytes(),
+                br#"{"ok":true,"value":{"place_id":42}}"#
+            );
+            ferrublox_library_free(pointer);
+            let pointer = ferrublox_library_request(ptr::null(), usize::MAX);
+            assert!(
+                CStr::from_ptr(pointer)
+                    .to_str()
+                    .unwrap()
+                    .contains("too_large")
+            );
+            ferrublox_library_free(pointer);
+            ferrublox_library_free(ptr::null_mut());
         }
     }
 

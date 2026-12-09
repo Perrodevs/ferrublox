@@ -6,7 +6,7 @@ mod assets;
 mod profiles;
 
 use assets::{Asset, Kind};
-use ferrublox_config::CustomizationDirectory;
+use ferrublox_config::{AppArea, AppDirectory};
 use profiles::{Appearance, Draft, Library, Profile, SCHEMA};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -223,13 +223,13 @@ struct Blob {
 }
 
 struct LocalLibrary {
-    files: CustomizationDirectory,
+    files: AppDirectory,
     library: Library,
 }
 
 impl LocalLibrary {
     fn open(root: &Path) -> Result<Self> {
-        let files = CustomizationDirectory::open(root)?;
+        let files = AppDirectory::open(root, AppArea::Customization)?;
         let mut library = match files.read(INDEX, INDEX_LIMIT) {
             Ok(Some(bytes)) => serde_json::from_slice(&bytes).map_err(|_| Error::corrupt())?,
             Ok(None) => Library::default(),

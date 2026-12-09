@@ -343,12 +343,25 @@ impl Store {
     }
 }
 
-/// Locked, app-owned flat storage for customization documents and resource data.
-pub struct CustomizationDirectory(Store);
+/// The data domains that share the guarded app-owned storage implementation.
+pub enum AppArea {
+    Customization,
+    Library,
+}
 
-impl CustomizationDirectory {
-    pub fn open(path: &Path) -> Result<Self> {
-        Store::open_area(path, "Customization").map(Self)
+/// Locked, app-owned flat storage for a single data domain.
+pub struct AppDirectory(Store);
+
+impl AppDirectory {
+    pub fn open(path: &Path, area: AppArea) -> Result<Self> {
+        Store::open_area(
+            path,
+            match area {
+                AppArea::Customization => "Customization",
+                AppArea::Library => "Library",
+            },
+        )
+        .map(Self)
     }
 
     fn path(&self, file: &str) -> Result<PathBuf> {
