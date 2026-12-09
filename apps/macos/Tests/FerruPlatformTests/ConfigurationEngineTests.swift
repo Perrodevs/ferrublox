@@ -35,6 +35,15 @@ final class ConfigurationEngineTests: XCTestCase {
         XCTAssertEqual(restored.json, first.json)
     }
 
+    func testPreviewDoesNotRoundOrHideNestedValues() throws {
+        let change = try XCTUnwrap(engine.compare(
+            base: #"{"Unlisted":{"scalar":184467440737095516160}}"#,
+            json: #"{"Unlisted":{"scalar":184467440737095516161}}"#
+        ).first)
+        XCTAssertEqual(change.before, #"{"scalar":184467440737095516160}"#)
+        XCTAssertEqual(change.after, #"{"scalar":184467440737095516161}"#)
+    }
+
     func testBridgeCatalogAndTypedValidation() throws {
         let catalog = try engine.catalog()
         XCTAssertFalse(catalog.entries.isEmpty)

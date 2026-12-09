@@ -118,12 +118,15 @@ public struct ConfigurationEngine: Sendable {
         try request(Request(op: "restore", store: store.path, expected: expected, id: id))
     }
     public func compare(base: String, json: String) throws -> [Change] {
-        let data = try raw(Request(op: "compare", json: json, base: base))
-        let envelope = try decode(Envelope<ChangePayload>.self, data)
-        guard envelope.ok, let payload = envelope.data else { throw envelope.error ?? Failure(code: "bridge") }
+        let payload = try request(Request(op: "compare", json: json, base: base), as: ChangePayload.self)
         return payload.changes.map {
-            Change(key: $0.key, kind: $0.kind, before: $0.before?.text, after: $0.after?.text)
+            Change(key: $0.key, kind: $0.kind, before: preview($0.before_json), after: preview($0.after_json))
         }
+    }
+
+    private func preview(_ json: String?) -> String? {
+        guard let json else { return nil }
+        return json.count > 400 ? String(json.prefix(400)) + "…" : json
     }
 
     private struct ChangePayload: Decodable {
@@ -131,37 +134,9 @@ public struct ConfigurationEngine: Sendable {
         struct EntryChange: Decodable {
             let key: String
             let kind: String
-            let before: DisplayValue?
-            let after: DisplayValue?
-
-            enum CodingKeys: String, CodingKey { case key, kind, before, after }
-            init(from decoder: Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                key = try container.decode(String.self, forKey: .key)
-                kind = try container.decode(String.self, forKey: .kind)
-                before = container.contains(.before) ? try container.decode(DisplayValue.self, forKey: .before) : nil
-                after = container.contains(.after) ? try container.decode(DisplayValue.self, forKey: .after) : nil
-            }
+            let before_json: String?
+            let after_json: String?
         }
-    }
-
-    // Preview only. Saving/exporting always uses the Rust document, never these labels.
-    private struct DisplayValue: Decodable {
-        let text: String
-
-        init(from decoder: Decoder) throws {
-            let value = try decoder.singleValueContainer()
-            if value.decodeNil() { text = "null" }
-            else if let bool = try? value.decode(Bool.self) { text = String(bool) }
-            else if let number = try? value.decode(Int64.self) { text = String(number) }
-            else if let number = try? value.decode(Decimal.self) { text = NSDecimalNumber(decimal: number).stringValue }
-            else if let string = try? value.decode(String.self) { text = String(string.prefix(200)) }
-            else if let items = try? decoder.unkeyedContainer() { text = "[…] (\(items.count ?? 0))" }
-            else if (try? decoder.container(keyedBy: CodingKeys.self)) != nil { text = "{…}" }
-            else { text = "…" }
-        }
-
-        enum CodingKeys: String, CodingKey { case unused }
     }
 
     private func request<T: Decodable>(_ command: Request, as type: T.Type = T.self) throws -> T {

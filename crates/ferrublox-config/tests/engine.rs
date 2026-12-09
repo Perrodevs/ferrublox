@@ -112,10 +112,10 @@ fn diff_preserves_types_distinguishes_null_and_ignores_irrelevant_formatting() {
     assert_eq!(
         out["changes"],
         json!([
-            {"key":"add","kind":"added","after":null},
-            {"key":"change","kind":"changed","before":"1","after":1},
-            {"key":"large","kind":"changed","before":9007199254740992u64,"after":9007199254740993u64},
-            {"key":"remove","kind":"removed","before":null},
+            {"key":"add","kind":"added","after":null,"after_json":"null"},
+            {"key":"change","kind":"changed","before":"1","after":1,"before_json":r#""1""#,"after_json":"1"},
+            {"key":"large","kind":"changed","before":9007199254740992u64,"after":9007199254740993u64,"before_json":"9007199254740992","after_json":"9007199254740993"},
+            {"key":"remove","kind":"removed","before":null,"before_json":"null"},
         ])
     );
     let huge = data(

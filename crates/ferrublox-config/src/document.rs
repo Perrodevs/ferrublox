@@ -203,6 +203,8 @@ impl<'a> Document<'a> {
                 kind,
                 before,
                 after,
+                before_json: before.map(RawValue::get),
+                after_json: after.map(RawValue::get),
             });
         }
         Ok(changes)
@@ -217,4 +219,8 @@ pub struct Change<'a> {
     before: Option<&'a RawValue>,
     #[serde(skip_serializing_if = "Option::is_none")]
     after: Option<&'a RawValue>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    before_json: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    after_json: Option<&'a str>,
 }
