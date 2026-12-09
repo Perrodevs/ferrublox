@@ -28,11 +28,12 @@ enum AppLanguage: String, CaseIterable {
 }
 
 enum Panel: String, CaseIterable {
-    case general, appearance, diagnostics, about
+    case general, appearance, diagnostics, about, fastFlags
 
     func title(_ language: AppLanguage) -> String {
         switch self {
         case .general: return "General"
+        case .fastFlags: return "FastFlags"
         case .appearance: return language.text("Apariencia", "Appearance")
         case .diagnostics: return language.text("Diagnóstico", "Diagnostics")
         case .about: return language.text("Acerca de", "About")
@@ -42,6 +43,7 @@ enum Panel: String, CaseIterable {
     var symbol: String {
         switch self {
         case .general: return "switch.2"
+        case .fastFlags: return "slider.horizontal.3"
         case .appearance: return "circle.lefthalf.filled"
         case .diagnostics: return "waveform.path.ecg"
         case .about: return "info.circle"
@@ -57,6 +59,11 @@ final class AppState: ObservableObject {
     @Published private(set) var updatedAt: Date?
 
     private var needsRefresh = false
+    // Updated when the user explicitly loads or saves the FerruBlox draft.
+    var lastDraftRevision: String? {
+        get { UserDefaults.standard.string(forKey: "configuration.reviewedRevision") }
+        set { UserDefaults.standard.set(newValue, forKey: "configuration.reviewedRevision") }
+    }
 
     func refresh() async {
         guard !inspecting else { needsRefresh = true; return }

@@ -10,6 +10,11 @@ struct MainWindow: View {
     @FocusState private var sidebarFocused: Bool
     @State private var placeID = ""
     @State private var copyStatus: Bool?
+    @StateObject private var flagsSession = FastFlagsSession()
+    @State private var checkingDraft = false
+    @State private var launchWarning: String?
+    @State private var pendingPlace: String?
+    @State private var showLaunchWarning = false
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -68,15 +73,21 @@ struct MainWindow: View {
                     .padding(.horizontal, 24)
                     .padding(.top, 20)
                     .padding(.bottom, 6)
-                Form {
-                    switch panel {
-                    case .general: general
-                    case .appearance: appearance
-                    case .diagnostics: diagnostics
-                    case .about: about
+                if panel == .fastFlags {
+                    FastFlagsView(language: language) { state.lastDraftRevision = $0 }
+                        .environmentObject(flagsSession)
+                } else {
+                    Form {
+                        switch panel {
+                        case .general: general
+                        case .appearance: appearance
+                        case .diagnostics: diagnostics
+                        case .about: about
+                        case .fastFlags: EmptyView()
+                        }
                     }
+                    .formStyle(.grouped)
                 }
-                .formStyle(.grouped)
             }
             .background(Color(nsColor: .windowBackgroundColor))
             .toolbar {
@@ -93,6 +104,15 @@ struct MainWindow: View {
             }
         }
         .frame(minWidth: 635, minHeight: 435)
+        .alert(language.text("Configuración de FerruBlox", "FerruBlox configuration"),
+               isPresented: $showLaunchWarning) {
+            Button(language.text("Abrir Roblox normalmente", "Open Roblox normally")) {
+                sendLaunch(place: pendingPlace)
+            }
+            Button(language.text("Cancelar", "Cancel"), role: .cancel) { pendingPlace = nil }
+        } message: {
+            Text(launchWarning ?? "")
+        }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didLaunchApplicationNotification), perform: updateOnPlayerEvent)
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didTerminateApplicationNotification), perform: updateOnPlayerEvent)
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification), perform: updateOnPlayerEvent)
@@ -152,11 +172,62 @@ struct MainWindow: View {
                     .accessibilityIdentifier("launch.experience")
             }
         }
-        .disabled(launch.busy)
+        .disabled(launch.busy || checkingDraft)
     }
 
     private func begin(place: String?) {
-        guard !launch.busy else { return }
+        guard !launch.busy, !checkingDraft else { return }
+        checkingDraft = true
+        Task {
+            defer { checkingDraft = false }
+            do {
+                let config = ConfigurationEngine.local
+                let pending = flagsSession.pendingJSON
+                let draft = try await Task.detached(priority: .userInitiated) {
+                    if let pending { _ = try config.parse(pending) }
+                    return try config.state()
+                }.value
+                if let last = state.lastDraftRevision, last != draft.revision {
+                    confirmLaunch(place, message: language.text(
+                        "El borrador cambió fuera del editor. Revísalo en FastFlags. Puedes abrir Roblox con su configuración actual.",
+                        "The draft changed outside the editor. Review it in FastFlags. You can open Roblox with its current settings."
+                    ))
+                } else if !draft.valid {
+                    confirmLaunch(place, message: language.text(
+                        "El archivo del borrador contiene errores. Revísalo en FastFlags o restaura un respaldo.",
+                        "The draft file has errors. Review it in FastFlags or restore a backup."
+                    ))
+                } else if pending != nil {
+                    confirmLaunch(place, message: language.text(
+                        "Hay cambios sin guardar en FastFlags. Puedes abrir Roblox con su configuración actual.",
+                        "FastFlags has unsaved changes. You can open Roblox with its current settings."
+                    ))
+                } else if draft.exists && draft.json.trimmingCharacters(in: .whitespacesAndNewlines) != "{}" {
+                    confirmLaunch(place, message: language.text(
+                        "Hay un borrador guardado en FerruBlox. La aplicación en Roblox está bloqueada en esta versión de macOS.",
+                        "FerruBlox has a saved draft. Applying it to Roblox is blocked on this macOS build."
+                    ))
+                } else {
+                    state.lastDraftRevision = draft.revision
+                    sendLaunch(place: place)
+                }
+            } catch {
+                confirmLaunch(place, message: language.text(
+                    "No se pudo validar el borrador. Revísalo en FastFlags. Puedes abrir Roblox con su configuración actual.",
+                    "The draft could not be validated. Review it in FastFlags. You can open Roblox with its current settings."
+                ))
+            }
+        }
+    }
+
+    private func confirmLaunch(_ place: String?, message: String) {
+        pendingPlace = place
+        launchWarning = message
+        showLaunchWarning = true
+    }
+
+    private func sendLaunch(place: String?) {
+        pendingPlace = nil
         openWindow(id: "launcher")
         launch.start(place: place, state: state)
     }
