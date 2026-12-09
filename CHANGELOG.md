@@ -1,5 +1,11 @@
 # Historial
 
+## 0.6.0 Alpha · 2026-12-09
+
+El menú carga favoritos bajo demanda y los eventos del Player usan un solo observador. El archivo de Rendimiento valida sus sesiones antes de abrirlas. Los accesos a archivos y las consultas a metadatos se endurecieron, y Rust redujo memoria temporal en la validación de FastFlags y restauración de perfiles.
+
+Los paquetes locales ahora se comprueban en CI después de extraer el ZIP y montar el DMG de solo lectura. La candidata conserva firma ad hoc. [Preparación para beta](docs/RELEASE_READINESS_06.md)
+
 ## 0.5.0 Alpha · 2026-12-09
 
 Biblioteca local de experiencias con fichas públicas, favoritos, colecciones y actividad optativa con vínculos a Rendimiento. Integraciones añade el menú de macOS, avisos locales y Rich Presence por IPC de Discord con identidad propia y visibilidad configurable. El Player verificado permite presencia genérica. Discord en vivo y la confirmación de experiencia siguen pendientes de evidencia.

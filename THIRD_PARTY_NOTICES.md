@@ -1,7 +1,9 @@
-# Avisos de terceros
+# Third-party notices
 
-Los proyectos revisados y sus licencias se registran en [el inventario de terceros](docs/THIRD_PARTY.md). La investigación de upstream se realiza por referencia. Los componentes del sistema de Apple y los símbolos del sistema se usan mediante sus APIs.
+FerruBlox's Rust engine uses serde, serde_json, sha2 and libc, with transitives pinned by Cargo.lock. The version, registry, license and checksum inventory is maintained in [DEPENDENCIES.json](docs/DEPENDENCIES.json) and checked by `./scripts/audit`. License texts for the packaged code are in [CRATES_LICENSES.txt](docs/CRATES_LICENSES.txt) and the application's `Contents/Resources/THIRD-PARTY-NOTICES.txt`.
 
-Se propone MIT para el código original de poshoDEV. La adopción definitiva queda pendiente de decisión del titular. El uso de nombres de producto con fines de detección no implica afiliación.
+The Swift client uses Apple's system frameworks and system symbols through native APIs. The Pliegue mark, application icon source and launcher theme implementations belong to FerruBlox. Experience images are fetched on demand from Roblox's public CDN for the selected experience. They are not bundled or redistributed in the local archives.
 
-Phase 02 usa serde, serde_json, sha2 y libc desde crates.io. Las dependencias directas y transitivas, con fuentes, versiones y sumas del lockfile, se encuentran en [DEPENDENCIES.json](docs/DEPENDENCIES.json). Los avisos MIT y Unicode aplicables están en [CRATES_LICENSES.txt](docs/CRATES_LICENSES.txt) y dentro del bundle. La sincronización de producción no incluye fragmentos de los bootstrappers comparados. [Investigación de upstreams](docs/FASTFLAGS_RESEARCH.md)
+FerruBlox uses protocol and product research as reference. Its own implementation does not bundle upstream bootstrappers, their executables or their visual assets. [Reviewed projects and licenses](docs/THIRD_PARTY.md) · [Integration references](docs/INTEGRATIONS_RESEARCH.md)
+
+The original project's public license has not been adopted. Existing third-party licenses retain their own terms. Roblox, Roblox Studio, Discord and Apple product names are used for identification and do not imply affiliation.
