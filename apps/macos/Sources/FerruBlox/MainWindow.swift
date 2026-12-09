@@ -10,6 +10,8 @@ struct MainWindow: View {
     @FocusState private var sidebarFocused: Bool
     @State private var placeID = ""
     @State private var copyStatus: Bool?
+    @StateObject private var performance = PerformanceController()
+    @StateObject private var connection = ConnectivityController()
     @StateObject private var flagsSession = FastFlagsSession()
     @State private var checkingDraft = false
     @State private var launchWarning: String?
@@ -73,7 +75,11 @@ struct MainWindow: View {
                     .padding(.horizontal, 24)
                     .padding(.top, 20)
                     .padding(.bottom, 6)
-                if panel == .fastFlags {
+                if panel == .performance {
+                    PerformanceView(language: language, connection: connection)
+                        .environmentObject(performance)
+                        .onDisappear { performance.setVisible(false) }
+                } else if panel == .fastFlags {
                     FastFlagsView(language: language) { state.lastDraftRevision = $0 }
                         .environmentObject(flagsSession)
                 } else {
@@ -83,7 +89,7 @@ struct MainWindow: View {
                         case .appearance: appearance
                         case .diagnostics: diagnostics
                         case .about: about
-                        case .fastFlags: EmptyView()
+                        case .fastFlags, .performance: EmptyView()
                         }
                     }
                     .formStyle(.grouped)
@@ -298,6 +304,9 @@ struct MainWindow: View {
                 LabeledContent(language.text("Estado", "Status"), value: launch.network.title(language))
                 Button(language.text("Comprobar ruta de red", "Check network path")) { launch.checkNetwork() }
                     .disabled(launch.network == .checking)
+            }
+            Section(language.text("Servicio de Roblox", "Roblox service")) {
+                ConnectivitySection(language: language, connection: connection)
             }
             Section(language.text("Motor de inspección", "Inspection engine")) {
                 LabeledContent("Rust", value: report.engineVersion)

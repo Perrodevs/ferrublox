@@ -26,18 +26,25 @@ public enum ConfigurationFiles {
     }
 
     public static func write(_ json: String, to url: URL) throws {
+        try write(Data(json.utf8), to: url, extensions: ["json"], byteLimit: ConfigurationEngine.maxDocumentBytes)
+    }
+
+    public static func writePerformanceExport(_ bytes: Data, to url: URL) throws {
+        try write(bytes, to: url, extensions: ["json", "csv"], byteLimit: PerformanceArchive.byteLimit)
+    }
+
+    private static func write(_ bytes: Data, to url: URL, extensions: Set<String>, byteLimit: Int) throws {
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
 
         let parent = url.deletingLastPathComponent().standardizedFileURL.resolvingSymlinksInPath()
         let name = url.lastPathComponent
-        guard name.lowercased().hasSuffix(".json"),
+        guard extensions.contains(url.pathExtension.lowercased()),
               ![".", ".."].contains(name),
               !parent.pathComponents.contains(where: isProtected) else {
             throw Failure.protectedDestination
         }
-        let bytes = Data(json.utf8)
-        guard bytes.count <= ConfigurationEngine.maxDocumentBytes else { throw Failure.tooLarge }
+        guard bytes.count <= byteLimit else { throw Failure.tooLarge }
 
         // The destination appears only after the temporary file has been written.
         // link(2) publishes without overwriting even if another writer races the save panel.

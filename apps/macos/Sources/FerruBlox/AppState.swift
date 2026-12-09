@@ -28,11 +28,12 @@ enum AppLanguage: String, CaseIterable {
 }
 
 enum Panel: String, CaseIterable {
-    case general, fastFlags, appearance, diagnostics, about
+    case general, performance, fastFlags, appearance, diagnostics, about
 
     func title(_ language: AppLanguage) -> String {
         switch self {
         case .general: return "General"
+        case .performance: return language.text("Rendimiento", "Performance")
         case .fastFlags: return "FastFlags"
         case .appearance: return language.text("Apariencia", "Appearance")
         case .diagnostics: return language.text("Diagnóstico", "Diagnostics")
@@ -43,6 +44,7 @@ enum Panel: String, CaseIterable {
     var symbol: String {
         switch self {
         case .general: return "switch.2"
+        case .performance: return "chart.xyaxis.line"
         case .fastFlags: return "slider.horizontal.3"
         case .appearance: return "circle.lefthalf.filled"
         case .diagnostics: return "waveform.path.ecg"
