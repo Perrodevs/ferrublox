@@ -18,6 +18,8 @@ El binario utiliza `proc_pidinfo` del SDK de macOS. Apple advierte que las inter
 
 ## Sesiones y comparaciones
 
+Desde v0.3.1, el historial se carga al abrir Historial o Comparar. Volver a En vivo o salir de Rendimiento libera las series del historial. Una grabación activa se conserva hasta detenerla o perder la fuente. [Medición del ciclo de vida](PERFORMANCE_031.md)
+
 - **En vivo** muestrea sólo mientras la pestaña está visible. Una grabación iniciada explícitamente puede continuar al cambiar de panel. Se puede elegir un intervalo de 1, 2 o 5 segundos antes de grabar. La vista reciente conserva hasta 120 muestras.
 - **Grabar** fija la versión, la identidad del proceso, el intervalo y la fecha. La pérdida del Player, su sustitución o el límite de 1,800 muestras detienen la captura. El borrador de sesión queda disponible para guardar o descartar.
 - **Historial** conserva hasta 20 sesiones locales y admite nombre y notas. Usa notas para anotar calidad gráfica o condiciones relevantes. Mantén fuera de ellas nombres de cuenta, identificadores y datos de acceso. El JSON incluye las notas si se exporta manualmente. El CSV contiene sólo la serie, con celdas vacías para datos ausentes.

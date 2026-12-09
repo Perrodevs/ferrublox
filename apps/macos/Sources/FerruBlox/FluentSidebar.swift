@@ -24,6 +24,7 @@ struct FluentSidebar: View {
             .frame(maxHeight: .infinity, alignment: .topLeading)
             .focusable()
             .focused($focused)
+            .accessibilityElement(children: .contain)
             .accessibilityLabel(language.text("Barra lateral", "Sidebar"))
             .onMoveCommand(perform: moveSelection)
             VStack(alignment: .leading, spacing: 10) {
@@ -88,6 +89,7 @@ struct FluentSidebar: View {
                     .allowsHitTesting(false).accessibilityHidden(true)
             }
         }
+        .accessibilityLabel(panel.title(language))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("nav." + panel.rawValue)
     }
