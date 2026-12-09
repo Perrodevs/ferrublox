@@ -42,18 +42,16 @@ public enum ConfigurationFiles {
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
 
-        let parent = url.deletingLastPathComponent().standardizedFileURL.resolvingSymlinksInPath()
         let name = url.lastPathComponent
         guard url.isFileURL, extensions.contains(url.pathExtension.lowercased()),
-              ![".", ".."].contains(name),
-              !parent.pathComponents.contains(where: isProtected) else {
-            throw Failure.protectedDestination
-        }
+              ![".", ".."].contains(name) else { throw Failure.protectedDestination }
+        guard let parent = DirectoryDescriptor.resolved(url.deletingLastPathComponent()) else { throw Failure.writeFailed }
+        guard !parent.pathComponents.contains(where: isProtected) else { throw Failure.protectedDestination }
         guard bytes.count <= byteLimit else { throw Failure.tooLarge }
 
         // The destination appears only after the temporary file has been written.
         // link(2) publishes without overwriting even if another writer races the save panel.
-        let directory = open(parent.path, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW)
+        let directory = DirectoryDescriptor.open(at: parent)
         guard directory >= 0 else { throw Failure.writeFailed }
         defer { close(directory) }
         let temporary = ".ferrublox-export-" + UUID().uuidString

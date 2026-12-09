@@ -1,0 +1,41 @@
+#!/bin/bash
+source "$(dirname "$0")/env.sh"
+
+source_app="$root/build/FerruBlox.app"
+version=$(/usr/bin/plutil -extract CFBundleShortVersionString raw "$source_app/Contents/Info.plist")
+stem="FerruBlox-$version-alpha-arm64"
+archives="$root/dist"
+(cd "$archives" && shasum -a 256 -c SHA256SUMS.txt)
+
+work=$(mktemp -d)
+mount_point="$work/image"
+attached=false
+cleanup() {
+    if "$attached"; then
+        hdiutil detach "$mount_point" >/dev/null || return
+    fi
+    rm -rf "$work"
+}
+trap cleanup EXIT
+mkdir "$mount_point" "$work/zip"
+
+hdiutil verify -quiet "$archives/$stem.dmg"
+hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$mount_point" "$archives/$stem.dmg" >/dev/null
+attached=true
+ditto -x -k "$archives/$stem.zip" "$work/zip"
+
+for container in "$mount_point" "$work/zip"; do
+    app="$container/FerruBlox.app"
+    binary="$app/Contents/MacOS/FerruBlox"
+    info="$app/Contents/Info.plist"
+    diff -qr "$source_app" "$app"
+    codesign --verify --deep --strict "$app"
+    test "$(lipo -archs "$binary")" = arm64
+    test "$(/usr/bin/plutil -extract CFBundleIdentifier raw "$info")" = dev.posho.FerruBlox
+    test "$(/usr/bin/plutil -extract CFBundleShortVersionString raw "$info")" = "$version"
+    minimum=$(/usr/bin/plutil -extract LSMinimumSystemVersion raw "$info")
+    test "$(xcrun vtool -show-build "$binary" | awk '/minos/{print $2}')" = "$minimum"
+    test -s "$app/Contents/Resources/FerruBlox.icns"
+    test -s "$app/Contents/Resources/THIRD-PARTY-NOTICES.txt"
+done
+printf 'Verified matching signed ARM64 bundles for FerruBlox %s.\n' "$version"

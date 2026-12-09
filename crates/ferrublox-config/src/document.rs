@@ -96,7 +96,7 @@ fn number(text: &str) -> Semantic {
     Semantic::Number(coefficient, shifted_exponent(exponent, shift))
 }
 
-fn semantic(raw: &RawValue, depth: usize) -> Result<Semantic> {
+fn validate(raw: &RawValue, depth: usize) -> Result<()> {
     if depth > 64 {
         return Err(Error::new(
             "invalid_json",
@@ -107,19 +107,42 @@ fn semantic(raw: &RawValue, depth: usize) -> Result<Semantic> {
     match text.as_bytes()[0] {
         b'{' => {
             let object: Document = serde_json::from_str(text)?;
+            for value in object.0.into_values() {
+                validate(value, depth + 1)?;
+            }
+        }
+        b'[' => {
+            let values: Vec<&RawValue> = serde_json::from_str(text)?;
+            for value in values {
+                validate(value, depth + 1)?;
+            }
+        }
+        // RawValue checks escape syntax, but only string decoding checks that
+        // escaped UTF-16 surrogates are paired.
+        b'"' if text.as_bytes().contains(&b'\\') => {
+            serde_json::from_str::<String>(text)?;
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+// Normalize only when comparing already validated values with different source bytes.
+fn semantic(raw: &RawValue) -> Result<Semantic> {
+    let text = raw.get();
+    match text.as_bytes()[0] {
+        b'{' => {
+            let object: Document = serde_json::from_str(text)?;
             let mut fields = BTreeMap::new();
             for (key, value) in object.0 {
-                fields.insert(key, semantic(value, depth + 1)?);
+                fields.insert(key, semantic(value)?);
             }
             Ok(Semantic::Object(fields))
         }
         b'[' => {
             let values: Vec<&RawValue> = serde_json::from_str(text)?;
             Ok(Semantic::Array(
-                values
-                    .into_iter()
-                    .map(|v| semantic(v, depth + 1))
-                    .collect::<Result<_>>()?,
+                values.into_iter().map(semantic).collect::<Result<_>>()?,
             ))
         }
         b'"' => Ok(Semantic::String(serde_json::from_str(text)?)),
@@ -148,7 +171,7 @@ impl<'a> Document<'a> {
         }
         let doc: Document = serde_json::from_str(text)?;
         for (key, raw) in &doc.0 {
-            semantic(raw, 1)?;
+            validate(raw, 1)?;
             if let Some(kind) = catalog().kinds.get(key)
                 && !matches_type(raw, kind)
             {
@@ -189,7 +212,7 @@ impl<'a> Document<'a> {
             let after = next.0.get(key).copied();
             let kind = match (before, after) {
                 (Some(left), Some(right))
-                    if left.get() == right.get() || semantic(left, 1)? == semantic(right, 1)? =>
+                    if left.get() == right.get() || semantic(left)? == semantic(right)? =>
                 {
                     continue;
                 }

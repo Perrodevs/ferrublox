@@ -54,8 +54,18 @@ fn private_directory(path: &Path) -> Result<()> {
         Err(err) if err.kind() == ErrorKind::AlreadyExists => (),
         Err(err) => return Err(err.into()),
     }
-    if !fs::symlink_metadata(path)?.is_dir() {
+    let metadata = fs::symlink_metadata(path)?;
+    if !metadata.is_dir() {
         return Err(Error::unsafe_path());
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        // Other local users must not be able to replace files or the store lock
+        // inside an existing FerruBlox directory.
+        if metadata.permissions().mode() & 0o022 != 0 {
+            return Err(Error::unsafe_path());
+        }
     }
     Ok(())
 }
@@ -106,6 +116,10 @@ pub struct Backup {
 impl Backup {
     // Version, timestamp, process-local nonce and digest are part of the immutable ID.
     fn from_id(id: &str) -> Option<Self> {
+        // "v1", four separators, three decimal fields and a SHA-256 digest.
+        if id.len() > 2 + 4 + 3 * 20 + 64 {
+            return None;
+        }
         let parts: Vec<_> = id.split('-').collect();
         if parts.len() != 5
             || parts[0] != "v1"
@@ -395,7 +409,8 @@ impl AppDirectory {
             return Err(Error::size());
         }
         let mut bytes = Vec::with_capacity(metadata.len() as usize);
-        file.take(limit as u64 + 1).read_to_end(&mut bytes)?;
+        file.take((limit as u64).saturating_add(1))
+            .read_to_end(&mut bytes)?;
         if bytes.len() > limit {
             return Err(Error::size());
         }

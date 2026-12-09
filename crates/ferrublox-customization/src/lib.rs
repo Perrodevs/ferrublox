@@ -298,7 +298,7 @@ impl LocalLibrary {
         Ok(())
     }
 
-    fn asset_with_bytes(&self, id: &str) -> Result<PortableAsset> {
+    fn read_asset(&self, id: &str) -> Result<(&Asset, Vec<u8>)> {
         let asset = self
             .library
             .assets
@@ -312,6 +312,11 @@ impl LocalLibrary {
             Err(error) if error.code() == "too_large" => return Err(corrupt()),
             Err(error) => return Err(error.into()),
         };
+        Ok((asset, bytes))
+    }
+
+    fn asset_with_bytes(&self, id: &str) -> Result<PortableAsset> {
+        let (asset, bytes) = self.read_asset(id)?;
         Ok(PortableAsset::export(asset, &bytes))
     }
 
@@ -405,7 +410,7 @@ impl LocalLibrary {
     fn restore_backup(&mut self, id: &str) -> Result<Profile> {
         let draft = self.library.backup_draft(id)?;
         for id in &draft.asset_ids {
-            self.asset_with_bytes(id)?;
+            self.read_asset(id)?;
         }
         self.library.insert(draft, true)
     }

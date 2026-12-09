@@ -196,8 +196,8 @@ func labMemory(_ bytes: UInt64?, fallback: String) -> String {
 }
 
 func labDuration(_ seconds: Double) -> String {
-    let total = Int(max(0, seconds).rounded(.down))
-    return String(format: "%d:%02d:%02d", total / 3600, total / 60 % 60, total % 60)
+    guard let total = Int64(exactly: seconds.rounded(.down)), total >= 0 else { return "—" }
+    return String(format: "%lld:%02lld:%02lld", total / 3600, total / 60 % 60, total % 60)
 }
 
 extension AppLanguage {

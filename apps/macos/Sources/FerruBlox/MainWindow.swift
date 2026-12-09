@@ -12,9 +12,9 @@ private final class ToolPanels: ObservableObject {
 struct MainWindow: View {
     @Binding var appearance: CustomizationEngine.Appearance
     @Binding var language: AppLanguage
+    let integrations: IntegrationCoordinator
     @EnvironmentObject private var state: AppState
     @EnvironmentObject private var launch: LaunchController
-    @EnvironmentObject private var integrations: IntegrationCoordinator
     @Environment(\.fluent) private var ink
     @Environment(\.openWindow) private var openWindow
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -86,9 +86,8 @@ struct MainWindow: View {
                 }.fluentButton(.primary)
             }
         }
-        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didLaunchApplicationNotification), perform: updateOnPlayerEvent)
-        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didTerminateApplicationNotification), perform: updateOnPlayerEvent)
-        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification), perform: updateOnPlayerEvent)
+        .onAppear { integrations.setMainWindowVisible(true) }
+        .onDisappear { integrations.setMainWindowVisible(false) }
         .onChange(of: language) { connectIntegrations(language: $0) }
         .task {
             connectIntegrations(language: language)
@@ -330,12 +329,6 @@ struct MainWindow: View {
         launchWarning = nil
         openWindow(id: "launcher")
         launch.start(place: place, state: state, integrations: integrations)
-    }
-
-    private func updateOnPlayerEvent(_ event: Notification) {
-        guard let app = event.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-              app.bundleIdentifier == "com.roblox.RobloxPlayer" else { return }
-        Task { await state.refresh() }
     }
 
     private func loadProfileDraft(_ json: String) -> Bool {

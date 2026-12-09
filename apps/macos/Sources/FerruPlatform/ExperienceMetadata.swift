@@ -10,7 +10,8 @@ public struct ExperienceMetadata: Codable, Sendable, Equatable {
     public let fetchedAt: Date
 
     public func isFresh(at now: Date = Date()) -> Bool {
-        now.timeIntervalSince(fetchedAt) < 6 * 3_600
+        let age = now.timeIntervalSince(fetchedAt)
+        return age >= 0 && age < 6 * 3_600
     }
 }
 
@@ -79,7 +80,7 @@ public actor ExperienceMetadataService {
 
     public func artwork(_ universe: UInt64) async throws -> CGImage? {
         guard (1...UInt64(Int64.max)).contains(universe) else { return nil }
-        if let cached = previews[universe], Date().timeIntervalSince(cached.date) < 1_800 {
+        if let cached = previews[universe], (0..<1_800).contains(Date().timeIntervalSince(cached.date)) {
             return cached.image
         }
         let generation = artworkGeneration
@@ -94,22 +95,22 @@ public actor ExperienceMetadataService {
               let kind = CGImageSourceGetType(source) as String?,
               [UTType.png.identifier, UTType.jpeg.identifier, UTType.webP.identifier].contains(kind),
               CGImageSourceGetCount(source) == 1,
+              CGImageSourceGetStatus(source) == .statusComplete,
+              CGImageSourceGetStatusAtIndex(source, 0) == .statusComplete,
               let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
               let width = properties[kCGImagePropertyPixelWidth] as? Int, (1...1024).contains(width),
               let height = properties[kCGImagePropertyPixelHeight] as? Int, (1...1024).contains(height) else {
             throw MetadataFailure.invalidResponse
         }
-        let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceThumbnailMaxPixelSize: 160,
             kCGImageSourceShouldCacheImmediately: true
-        ] as CFDictionary)
-        if let image {
-            if previews.count >= 12, let old = previews.min(by: { $0.value.date < $1.value.date })?.key {
-                previews[old] = nil
-            }
-            previews[universe] = (image, Date())
+        ] as CFDictionary) else { throw MetadataFailure.invalidResponse }
+        if previews.count >= 12, let old = previews.min(by: { $0.value.date < $1.value.date })?.key {
+            previews[old] = nil
         }
+        previews[universe] = (image, Date())
         return image
     }
 
@@ -191,26 +192,26 @@ private final class PublicMetadataHTTP: NSObject, URLSessionTaskDelegate, @unche
 
     func fetch(_ url: URL, limit: Int) async throws -> ExperienceMetadataService.Response {
         let (stream, response) = try await session.bytes(for: URLRequest(url: url), delegate: self)
+        defer { stream.task.cancel() }
         guard let response = response as? HTTPURLResponse else { throw MetadataFailure.invalidResponse }
         let status = response.statusCode
         let retryAfter = response.value(forHTTPHeaderField: "Retry-After")
         guard (200...299).contains(status) else {
-            stream.task.cancel()
             return .init(bytes: Data(), status: status, retryAfter: retryAfter)
         }
         guard response.expectedContentLength < 0 || response.expectedContentLength <= Int64(limit) else {
-            stream.task.cancel()
             throw MetadataFailure.invalidResponse
         }
-        var data = Data()
-        for try await byte in stream {
-            if data.count == limit {
-                stream.task.cancel()
-                throw MetadataFailure.invalidResponse
+        return try await withTaskCancellationHandler {
+            var data = Data()
+            for try await byte in stream {
+                guard data.count < limit else { throw MetadataFailure.invalidResponse }
+                data.append(byte)
             }
-            data.append(byte)
+            return .init(bytes: data, status: status, retryAfter: retryAfter)
+        } onCancel: {
+            stream.task.cancel()
         }
-        return .init(bytes: data, status: status, retryAfter: retryAfter)
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,

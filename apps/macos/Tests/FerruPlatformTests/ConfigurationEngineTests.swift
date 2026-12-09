@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import XCTest
 @testable import FerruPlatform
@@ -53,6 +54,23 @@ final class ConfigurationEngineTests: XCTestCase {
         XCTAssertThrowsError(try engine.parse(#"{"FFlagDebugSkyGray":12}"#)) {
             XCTAssertEqual(($0 as? ConfigurationEngine.Failure)?.code, "invalid_type")
         }
+    }
+
+    func testDirectoryDescriptorRejectsAnIntermediateSymbolicLink() throws {
+        let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: temporary, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: temporary) }
+        let root = try XCTUnwrap(DirectoryDescriptor.resolved(temporary))
+        let target = root.appendingPathComponent("target", isDirectory: true)
+        let child = target.appendingPathComponent("child", isDirectory: true)
+        try FileManager.default.createDirectory(at: child, withIntermediateDirectories: true)
+        let alias = root.appendingPathComponent("alias")
+        try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: target)
+        let blocked = DirectoryDescriptor.open(at: alias.appendingPathComponent("child"))
+        if blocked >= 0 { close(blocked); XCTFail("Followed the intermediate link") }
+        let allowed = DirectoryDescriptor.open(at: child)
+        XCTAssertGreaterThanOrEqual(allowed, 0)
+        if allowed >= 0 { close(allowed) }
     }
 
     func testExplicitExportNeverOverwritesOrTouchesAppBundle() throws {

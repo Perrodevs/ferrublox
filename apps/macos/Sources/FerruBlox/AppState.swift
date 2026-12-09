@@ -3,7 +3,7 @@ import SwiftUI
 
 enum AppVersion {
     static var alpha: String {
-        (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.5.0") + "-alpha"
+        (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.6.0") + "-alpha"
     }
 }
 

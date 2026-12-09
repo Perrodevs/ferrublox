@@ -84,6 +84,7 @@ final class ExperienceIntegrationTests: XCTestCase {
         XCTAssertEqual(record.name, "Fixture")
         XCTAssertEqual(record.creator, "Creator")
         XCTAssertEqual(record.universe, 2)
+        XCTAssertFalse(record.isFresh(at: record.fetchedAt.addingTimeInterval(-1)))
         XCTAssertTrue(record.isFresh(at: record.fetchedAt.addingTimeInterval(21_599)))
         XCTAssertFalse(record.isFresh(at: record.fetchedAt.addingTimeInterval(21_600)))
         let calls = await fixture.calls
@@ -147,6 +148,19 @@ final class ExperienceIntegrationTests: XCTestCase {
         XCTAssertEqual(refreshed?.width, 1)
         let calls = await fixture.calls
         XCTAssertEqual(calls.count, 4)
+    }
+
+    func testArtworkRejectsUndecodableImageData() async throws {
+        let fixture = TransportFixture()
+        let service = ExperienceMetadataService { url, limit in
+            let response = try await fixture.response(url, limit)
+            guard url.host == "tr.rbxcdn.com" else { return response }
+            return .init(bytes: response.bytes.prefix(16), status: 200, retryAfter: nil)
+        }
+        do {
+            _ = try await service.artwork(2)
+            XCTFail("Expected rejection of unusable image data")
+        } catch MetadataFailure.invalidResponse {}
     }
 
     func testRateLimitedEndpointAvoidsMoreRequestsDuringCooldown() async throws {

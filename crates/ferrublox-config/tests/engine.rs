@@ -55,6 +55,8 @@ fn invalid_inputs_never_turn_into_an_empty_configuration() {
         "null",
         r#"{"a":1,"\u0061":2}"#,
         r#"{"a":[{"x":1,"x":2}]}"#,
+        r#"{"a":[{"x":"\uD800"}]}"#,
+        r#"{"a":[{"x":"\uDC00"}]}"#,
     ] {
         error(json!({"op":"parse","json":bad}), "invalid_json");
     }
@@ -202,10 +204,12 @@ fn rejects_unsafe_roots_and_traversal_ids() {
     ] {
         error(json!({"op":"state","store":root}), "unsafe_path");
     }
-    error(
-        json!({"op":"restore","store":fixture.store(),"expected":"missing","id":"../../settings"}),
-        "unsafe_path",
-    );
+    for id in ["../../settings".into(), "-".repeat(4096)] {
+        error(
+            json!({"op":"restore","store":fixture.store(),"expected":"missing","id":id}),
+            "unsafe_path",
+        );
+    }
 }
 
 #[cfg(unix)]
@@ -227,6 +231,28 @@ fn rejects_symlinks_and_fails_closed_when_backup_storage_is_unavailable() {
     symlink(&protected, root.join("draft.json")).unwrap();
     error(json!({"op":"state","store":root}), "unsafe_path");
     assert_eq!(fs::read_to_string(protected).unwrap(), "untouched");
+}
+
+#[cfg(unix)]
+#[test]
+fn existing_writable_store_directories_fail_closed() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let fixture = Fixture::new();
+    let root = fixture.store();
+    let original = save(&root, "missing", "{}");
+    let backup_dir = root.join("backups");
+    fs::create_dir(&backup_dir).unwrap();
+    for path in [root.parent().unwrap(), root.as_path(), &backup_dir] {
+        fs::set_permissions(path, fs::Permissions::from_mode(0o770)).unwrap();
+        error(
+            json!({"op":"save","store":root,"expected":original["revision"],"json":"{ }"}),
+            "unsafe_path",
+        );
+        assert_eq!(fs::read_to_string(root.join("draft.json")).unwrap(), "{}");
+        fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
+    }
+    assert_eq!(data(json!({"op":"state","store":root})), original);
 }
 
 #[test]

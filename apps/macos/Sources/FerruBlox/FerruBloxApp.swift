@@ -26,10 +26,11 @@ struct FerruBloxApp: App {
     var body: some Scene {
         let settings = appearance
         Window("FerruBlox", id: "main") {
-            FluentRoot(appearance: settings) { MainWindow(appearance: visualSettings, language: $language) }
+            FluentRoot(appearance: settings) {
+                MainWindow(appearance: visualSettings, language: $language, integrations: integrations)
+            }
                 .environmentObject(state)
                 .environmentObject(launch)
-                .environmentObject(integrations)
                 .onAppear { lifecycle.integrations = integrations }
                 .environment(\.locale, language.locale)
                 .preferredColorScheme(settings.theme.scheme)

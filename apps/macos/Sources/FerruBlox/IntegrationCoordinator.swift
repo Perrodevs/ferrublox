@@ -39,6 +39,7 @@ final class IntegrationCoordinator: ObservableObject {
     private var companion: MenuBarCompanion?
     private var openMainWindow: (() -> Void)?
     private var workspaceObservation: AnyCancellable?
+    private var mainWindowVisible = false
     private lazy var notifier = LocalNotifications()
     private(set) lazy var library = LibraryCoordinator()
     private weak var appState: AppState?
@@ -68,6 +69,11 @@ final class IntegrationCoordinator: ObservableObject {
         reconcileMenu()
         reconcileWorkspaceObserver()
         if discordSettings.enabled { configureDiscord() }
+    }
+
+    func setMainWindowVisible(_ visible: Bool) {
+        mainWindowVisible = visible
+        reconcileWorkspaceObserver()
     }
 
     func saveDiscord(_ value: DiscordPresenceSettings) {
@@ -231,23 +237,28 @@ final class IntegrationCoordinator: ObservableObject {
     }
 
     private func reconcileWorkspaceObserver() {
-        guard appState != nil, menuEnabled || discordSettings.enabled else {
+        guard !shuttingDown, appState != nil, mainWindowVisible || menuEnabled || discordSettings.enabled else {
             workspaceObservation = nil
             return
         }
         guard workspaceObservation == nil else { return }
         let center = NSWorkspace.shared.notificationCenter
-        workspaceObservation = Publishers.Merge(
+        workspaceObservation = Publishers.Merge3(
             center.publisher(for: NSWorkspace.didLaunchApplicationNotification),
-            center.publisher(for: NSWorkspace.didTerminateApplicationNotification)
+            center.publisher(for: NSWorkspace.didTerminateApplicationNotification),
+            center.publisher(for: NSWorkspace.didActivateApplicationNotification)
         ).sink { [weak self] notification in
-            guard let application = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
+            guard let application = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+                  let identifier = application.bundleIdentifier,
+                  identifier == "com.roblox.RobloxPlayer" || identifier == "com.hnc.Discord" else { return }
+            let activation = notification.name == NSWorkspace.didActivateApplicationNotification
             Task { @MainActor [weak self] in
-                switch application.bundleIdentifier {
-                case "com.roblox.RobloxPlayer": await self?.appState?.refresh()
-                case "com.hnc.Discord":
-                    if self?.discordSettings.enabled == true { self?.configureDiscord() }
-                    else { self?.checkDiscordDesktop() }
+                guard let self, !shuttingDown, workspaceObservation != nil else { return }
+                switch identifier {
+                case "com.roblox.RobloxPlayer": await appState?.refresh()
+                case "com.hnc.Discord" where !activation:
+                    if discordSettings.enabled { configureDiscord() }
+                    else if mainWindowVisible || menuEnabled { checkDiscordDesktop() }
                 default: break
                 }
             }

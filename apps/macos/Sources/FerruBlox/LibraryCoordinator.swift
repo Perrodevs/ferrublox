@@ -7,7 +7,7 @@ final class LibraryCoordinator: ObservableObject {
     @Published private(set) var metadata: [UInt64: ExperienceMetadata] = [:]
     @Published private(set) var changing = false
     @Published private(set) var issue: String?
-    @Published private(set) var metadataIssue: MetadataFailure?
+    @Published private var lookupFailure: (place: UInt64, error: MetadataFailure)?
     @Published private(set) var lookingUp: UInt64?
     @Published var requestedFocus: UInt64?
     @Published var requestedPerformance: UUID?
@@ -17,25 +17,32 @@ final class LibraryCoordinator: ObservableObject {
     private(set) lazy var publicService = ExperienceMetadataService()
     private var lookup: Task<Void, Never>?
     private var reloadToken = UUID()
+    private var artworkRelease: Task<Void, Never>?
     private var displayedRevision: UInt64 = 0
     private var viewGeneration = UUID()
 
     init(engine: ExperienceLibrary = .local) { store = LibraryOperations(engine: engine) }
 
-    func reload() {
+    func reload(done: @escaping () -> Void = {}) {
         let token = UUID()
         reloadToken = token
+        if snapshot == nil { issue = nil }
         Task {
+            defer { done() }
             do {
-                let cached = await cache.values()
                 let stored = try await store.call { try $0.state() }
+                let cached = await cache.values()
                 guard token == reloadToken else { return }
-                metadata.merge(cached) { current, previous in current.fetchedAt >= previous.fetchedAt ? current : previous }
+                if metadata.isEmpty { metadata = cached }
                 show(stored)
             } catch {
                 if token == reloadToken { issue = Self.code(error) }
             }
         }
+    }
+
+    func metadataIssue(for place: UInt64) -> MetadataFailure? {
+        lookupFailure?.place == place ? lookupFailure?.error : nil
     }
 
     func add(_ input: String, select: @escaping (UInt64) -> Void) {
@@ -69,7 +76,7 @@ final class LibraryCoordinator: ObservableObject {
     func fetch(_ place: UInt64, force: Bool = false) {
         guard force || metadata[place]?.isFresh() != true else { return }
         lookup?.cancel()
-        metadataIssue = nil
+        lookupFailure = nil
         lookingUp = place
         let service = publicService
         let cache = cache
@@ -78,11 +85,12 @@ final class LibraryCoordinator: ObservableObject {
                 let result = try await service.metadata(place)
                 try Task.checkCancellation()
                 await cache.keep(result)
+                let stored = await cache.values()
                 guard !Task.isCancelled else { return }
-                self?.metadata = await cache.values()
+                self?.metadata = stored
             } catch {
                 if !Task.isCancelled {
-                    self?.metadataIssue = error as? MetadataFailure ?? .unavailable
+                    self?.lookupFailure = (place, error as? MetadataFailure ?? .unavailable)
                 }
             }
             guard !Task.isCancelled else { return }
@@ -93,19 +101,24 @@ final class LibraryCoordinator: ObservableObject {
 
     func leave() {
         viewGeneration = UUID()
-        metadataIssue = nil
+        lookupFailure = nil
         lookup?.cancel()
         lookup = nil
         lookingUp = nil
         if artworkRequested {
             artworkRequested = false
-            Task { await publicService.releaseArtwork() }
+            let service = publicService
+            artworkRelease = Task { await service.releaseArtwork() }
         }
     }
 
     private var artworkRequested = false
 
     func artwork(_ universe: UInt64) async -> CGImage? {
+        let generation = viewGeneration
+        await artworkRelease?.value
+        guard !Task.isCancelled, generation == viewGeneration else { return nil }
+        artworkRelease = nil
         artworkRequested = true
         return try? await publicService.artwork(universe)
     }

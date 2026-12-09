@@ -1,5 +1,6 @@
 import AppKit
 import CFerruBlox
+import Darwin
 import Foundation
 import Security
 
@@ -31,7 +32,8 @@ public struct RobloxInspector: Sendable {
     /// Runs synchronous disk and signature checks. Call from a background task.
     public func inspect() -> RobloxReport {
         let running = NSRunningApplication.runningApplications(withBundleIdentifier: Self.playerID)
-        let active = PlayerWorkspace.observations(running).contains { $0.isRegular && $0.session != nil }
+        let interactive = running.filter { !$0.isTerminated && $0.activationPolicy == .regular }
+        let active = PlayerWorkspace.observations(interactive).contains { $0.isRegular && $0.session != nil }
         return inspect(candidates: Self.candidates(running: running), isRunning: active)
     }
 
@@ -80,10 +82,13 @@ public struct RobloxInspector: Sendable {
 
     private static func boundedRead(in root: URL, relativePath: String, limit: Int) -> Data? {
         let url = root.appendingPathComponent(relativePath).resolvingSymlinksInPath()
-        guard url.path.hasPrefix(root.path + "/"),
-              (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
-              let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        guard url.path.hasPrefix(root.path + "/") else { return nil }
+        let descriptor = open(url.path, O_RDONLY | O_CLOEXEC | O_NONBLOCK | O_NOFOLLOW)
+        guard descriptor >= 0 else { return nil }
+        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
         defer { try? handle.close() }
+        var attributes = stat()
+        guard fstat(descriptor, &attributes) == 0, attributes.st_mode & S_IFMT == S_IFREG else { return nil }
         return try? handle.read(upToCount: limit)
     }
 

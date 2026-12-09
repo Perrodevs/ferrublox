@@ -7,6 +7,7 @@ final class MenuBarCompanion: NSObject, NSMenuDelegate {
     private let openWindow: () -> Void
     private let statusItem: NSStatusItem
     private var menuLanguage = AppLanguage.system
+    private var loadingFavorites = false
 
     init(state: AppState, integrations: IntegrationCoordinator, openWindow: @escaping () -> Void) {
         self.state = state
@@ -19,7 +20,6 @@ final class MenuBarCompanion: NSObject, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
-        if integrations.library.snapshot == nil { integrations.library.reload() }
     }
 
     func setLanguage(_ language: AppLanguage) { menuLanguage = language }
@@ -41,22 +41,39 @@ final class MenuBarCompanion: NSObject, NSMenuDelegate {
         let favoritesItem = makeItem(t("Favoritos", "Favorites"))
         let favorites = NSMenu()
         let library = integrations.library
-        if let items = library.snapshot?.favorites, !items.isEmpty {
-            for item in items.prefix(8) {
-                let title = library.metadata[item.place_id]?.name ?? "Place ID \(item.place_id)"
-                let menuItem = makeItem(title, action: #selector(showFavorite(_:)))
-                menuItem.representedObject = NSNumber(value: item.place_id)
-                favorites.addItem(menuItem)
+        if library.snapshot == nil && !loadingFavorites {
+            loadingFavorites = true
+            library.reload { [weak self, weak favorites] in
+                guard let self else { return }
+                self.loadingFavorites = false
+                if let favorites { self.fillFavorites(favorites) }
             }
-            if items.count > 8 { favorites.addItem(.separator()) }
         }
-        favorites.addItem(makeItem(t("Abrir biblioteca", "Open library"), action: #selector(showLibrary)))
+        fillFavorites(favorites)
         favoritesItem.submenu = favorites
         menu.addItem(favoritesItem)
 
         menu.addItem(NSMenuItem(title: "Discord · " + integrations.discordStatus.title(menuLanguage), action: nil, keyEquivalent: ""))
         menu.addItem(.separator())
         menu.addItem(makeItem(t("Salir de FerruBlox", "Quit FerruBlox"), action: #selector(quit)))
+    }
+
+    private func fillFavorites(_ menu: NSMenu) {
+        guard let library = integrations?.library else { return }
+        let t = menuLanguage.text
+        menu.removeAllItems()
+        if let items = library.snapshot?.favorites, !items.isEmpty {
+            for item in items.prefix(8) {
+                let title = library.metadata[item.place_id]?.name ?? "Place ID \(item.place_id)"
+                let menuItem = makeItem(title, action: #selector(showFavorite(_:)))
+                menuItem.representedObject = NSNumber(value: item.place_id)
+                menu.addItem(menuItem)
+            }
+            if items.count > 8 { menu.addItem(.separator()) }
+        } else if loadingFavorites {
+            menu.addItem(NSMenuItem(title: t("Cargando favoritos…", "Loading favorites…"), action: nil, keyEquivalent: ""))
+        }
+        menu.addItem(makeItem(t("Abrir biblioteca", "Open library"), action: #selector(showLibrary)))
     }
 
     private var playerStatus: String {

@@ -50,6 +50,51 @@ final class PerformanceEngineTests: XCTestCase {
         XCTAssertTrue(empty.isEmpty)
     }
 
+    func testArchiveRejectsCorruptDerivedDurationAndKeepsValidSessions() async throws {
+        let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: temporary) }
+        let archive = PerformanceArchive(support: temporary)
+        let point = PerformanceEngine.Point(time: 0, cpu: nil, rss: 45, privateBytes: nil)
+        let sample = LabSample(player: point, ferrublox: nil, thermal: "nominal", pressure: "normal")
+        let first = try PerformanceSession(title: "First", notes: "", date: Date(), version: "0.748",
+            intervalSeconds: 2, system: "Fixture", samples: [sample])
+        let second = try PerformanceSession(title: "Second", notes: "", date: Date(), version: "0.748",
+            intervalSeconds: 2, system: "Fixture", samples: [sample])
+        try await archive.save(first)
+        try await archive.save(second)
+        let directory = temporary.appendingPathComponent("dev.posho.FerruBlox/Performance")
+        let filename = directory.appendingPathComponent(first.id.uuidString + ".json")
+        let bytes = try Data(contentsOf: filename)
+        var document = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+        var record = try XCTUnwrap(document["session"] as? [String: Any])
+        var summary = try XCTUnwrap(record["playerSummary"] as? [String: Any])
+        summary["duration_seconds"] = 1e30
+        record["playerSummary"] = summary
+        document["session"] = record
+        try JSONSerialization.data(withJSONObject: document).write(to: filename, options: .atomic)
+        let history = try await archive.history()
+        XCTAssertEqual(history.unreadable, 1)
+        XCTAssertEqual(history.sessions.map(\.id), [second.id])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: filename.path))
+    }
+
+    func testArchiveDeleteDoesNotRemoveDirectories() async throws {
+        let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: temporary) }
+        let archive = PerformanceArchive(support: temporary)
+        let id = UUID()
+        let directory = temporary.appendingPathComponent("dev.posho.FerruBlox/Performance/" + id.uuidString + ".json")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let evidence = directory.appendingPathComponent("keep.txt")
+        try Data("fixture".utf8).write(to: evidence)
+        do {
+            try await archive.delete(id)
+            XCTFail("Removed a directory instead of a session file")
+        } catch PerformanceArchive.Failure.invalid {
+            XCTAssertEqual(try Data(contentsOf: evidence), Data("fixture".utf8))
+        }
+    }
+
     func testSessionArchiveRejectsLinkedDirectory() async throws {
         let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let app = temporary.appendingPathComponent("dev.posho.FerruBlox")

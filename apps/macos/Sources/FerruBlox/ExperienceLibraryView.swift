@@ -15,9 +15,19 @@ struct ExperienceLibraryView: View {
     @State private var order = Ordering.recent
     @State private var collectionID: String?
     @State private var selected: UInt64?
-    @State private var cover: CGImage?
+    @State private var cover: Cover?
     @State private var naming: NamedCollection?
     @State private var deletion: Deletion?
+
+    private struct CoverRequest: Hashable {
+        let place: UInt64
+        let universe: UInt64
+    }
+
+    private struct Cover {
+        let request: CoverRequest
+        let image: CGImage
+    }
 
     private enum Content: Hashable { case favorites, history }
     private enum Ordering: Hashable { case recent, name, place }
@@ -73,7 +83,6 @@ struct ExperienceLibraryView: View {
         .onAppear { library.reload(); applyFocus() }
         .onChange(of: library.requestedFocus) { _ in applyFocus() }
         .onDisappear { cover = nil; library.leave() }
-        .onChange(of: selected) { _ in cover = nil }
         .onChange(of: view) { new in
             if new != .favorites { cover = nil; library.leave() }
         }
@@ -202,7 +211,7 @@ struct ExperienceLibraryView: View {
         }.accessibilityIdentifier("library.back")
         FluentCard {
             HStack(alignment: .top, spacing: 12) {
-                artwork
+                artwork(place: place, universe: cached?.universe)
                 VStack(alignment: .leading, spacing: 5) {
                     Text(cached?.name ?? "Place ID \(place)").font(.system(size: 20, weight: .semibold))
                         .accessibilityAddTraits(.isHeader)
@@ -218,7 +227,7 @@ struct ExperienceLibraryView: View {
             }
             if library.lookingUp == place {
                 FluentProgress(text: t("Consultando Roblox…", "Checking Roblox…"))
-            } else if let error = library.metadataIssue {
+            } else if let error = library.metadataIssue(for: place) {
                 FluentNotice(text: metadataMessage(error), symbol: "info.circle", tone: .warning)
             }
             Button(t("Actualizar ficha", "Refresh information")) { library.fetch(place, force: true) }
@@ -246,11 +255,12 @@ struct ExperienceLibraryView: View {
         }.disabled(library.changing).accessibilityIdentifier("library.favorite.remove")
     }
 
-    private var artwork: some View {
-        ZStack {
+    private func artwork(place: UInt64, universe: UInt64?) -> some View {
+        let request = universe.map { CoverRequest(place: place, universe: $0) }
+        return ZStack {
             RoundedRectangle(cornerRadius: 8).fill(ink.field)
-            if let cover {
-                Image(decorative: cover, scale: 1).resizable().scaledToFit()
+            if let cover, cover.request == request {
+                Image(decorative: cover.image, scale: 1).resizable().scaledToFit()
             } else {
                 Image(systemName: "photo").font(.system(size: 26)).foregroundStyle(ink.muted)
             }
@@ -258,10 +268,10 @@ struct ExperienceLibraryView: View {
         .frame(width: 104, height: 104)
         .fluentSurface(ink.field, border: ink.border)
         .accessibilityHidden(true)
-        .task(id: selected.flatMap { library.metadata[$0]?.universe }) {
-            guard let selected, let universe = library.metadata[selected]?.universe else { return }
-            let image = await library.artwork(universe)
-            if !Task.isCancelled { cover = image }
+        .task(id: request) {
+            guard let request else { return }
+            let image = await library.artwork(request.universe)
+            if !Task.isCancelled { cover = image.map { Cover(request: request, image: $0) } }
         }
     }
 

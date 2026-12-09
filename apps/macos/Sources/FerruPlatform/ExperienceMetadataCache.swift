@@ -67,14 +67,13 @@ public actor ExperienceMetadataCache {
     }
 
     private func openDirectory(create: Bool) -> Int32 {
-        guard support.isFileURL else { return -1 }
+        guard let resolved = DirectoryDescriptor.resolved(support) else { return -1 }
         let flags = O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW
-        let resolved = support.resolvingSymlinksInPath()
         guard !resolved.pathComponents.contains(where: { part in
             let name = part.lowercased()
             return name.hasSuffix(".app") || name == "roblox" || name.hasPrefix("com.roblox.")
         }) else { return -1 }
-        let parent = open(resolved.path, flags)
+        let parent = DirectoryDescriptor.open(at: resolved)
         guard parent >= 0 else { return -1 }
         defer { close(parent) }
         let appName = "dev.posho.FerruBlox"

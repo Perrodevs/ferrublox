@@ -20,5 +20,4 @@ jobs:
           swift --version
       - run: ./scripts/test
       - run: ./scripts/package
-      - name: Verify archive
-        run: cd dist && shasum -a 256 -c SHA256SUMS.txt
+      - run: ./scripts/verify-package
