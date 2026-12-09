@@ -1,5 +1,9 @@
 # Historial
 
+## 0.2.1 Alpha · 2026-12-08
+
+FastFlags ocupa el segundo lugar en el inspector. El catálogo usa separadores suaves, un fondo más integrado en oscuro y etiquetas que distinguen las claves sin verificación en Mac, restringidas e incompatibles. Phase 02.1 documenta rutas, límites de firma, fuentes de rendimiento y verificación de la Alpha.
+
 ## 0.2.0 Alpha · 2026-12-08
 
 FastFlags Manager con catálogo versionado, editor visual y JSON, importación y exportación, vista previa, borradores locales, respaldos y restauración. El lanzador valida el borrador y mantiene la apertura normal. La escritura en Player queda bloqueada por compatibilidad sin verificar en macOS.
