@@ -4,17 +4,25 @@
 
 FerruBlox abre el Roblox Player oficial en Apple Silicon y permite enviarle una experiencia mediante su Place ID. Verifica la firma, la versión y el proceso del cliente. En General, pulsa **Abrir Roblox** o escribe el ID numérico y elige **Abrir experiencia**. Diagnóstico muestra el resultado y permite copiar un informe anonimizado. El tema y el idioma se guardan en las preferencias de FerruBlox.
 
-**0.1.0 Alpha · Día 09 / 30 · poshoDEV**
+**0.2.0 Alpha · Día 09 / 30 · poshoDEV**
+
+## FastFlags
+
+Prepara borradores, importa y exporta JSON, revisa cambios y restaura respaldos propios de FerruBlox. La escritura real en Roblox Player está bloqueada hasta confirmar una ubicación compatible que preserve su firma.
+
+- [Configuración y almacenamiento](docs/CONFIGURATION.md)
+- [Matriz de FastFlags en macOS](docs/FASTFLAGS_COMPATIBILITY.md)
+- [Investigación por función y revisión](docs/FASTFLAGS_RESEARCH.md)
 
 ## Desarrollo
 
-En una Mac Apple Silicon con Xcode, Cargo y Rust, ejecuta `./scripts/test` y después `./scripts/run`. Para generar el bundle ejecuta `./scripts/build`. Para crear el DMG y el ZIP locales ejecuta `./scripts/package`. La aplicación resultante está en `build/FerruBlox.app`.
+En una Mac Apple Silicon con Xcode, Python 3.11+ y Rust 1.89+ con Cargo, ejecuta `./scripts/test` y después `./scripts/run`. Para generar el bundle ejecuta `./scripts/build`. Para crear el DMG y el ZIP locales ejecuta `./scripts/package`. La aplicación resultante está en `build/FerruBlox.app`.
 
 - [Arquitectura y contratos](docs/ARCHITECTURE.md)
 - [Entorno y compatibilidad](docs/COMPATIBILITY.md)
 - [Investigación e inventario de upstreams](docs/RESEARCH-01.md)
 - [Identidad e interfaz](docs/DESIGN.md)
-- [Pruebas y mediciones](docs/QA-01.md)
+- [Pruebas y mediciones](docs/QA-02.md)
 - [Portabilidad futura](docs/PORTING_WINDOWS.md)
 - [Roadmap](ROADMAP.md)
 

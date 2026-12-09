@@ -18,3 +18,10 @@ La primera versión comparte el núcleo y documenta contratos de comportamiento.
 - Operación: serializar peticiones, distinguir proceso auxiliar y sesión interactiva, reutilizar la sesión oficial cuando proceda. Tras la entrega, confirmar el proceso con identidad del sistema operativo y registrar la duración con reloj monotónico.
 - Estados de interfaz: detectar, validar, entregar y confirmar. Cancelar durante la preparación. Una vez entregada, la petición pertenece al cliente. Un resultado positivo acredita apertura o entrega, según la operación.
 - Diagnóstico: guardar en memoria únicamente categorías de error y resultado. Omitir PID, ruta, enlace, Place ID y datos de cuenta del informe copiable. Probar cliente ausente, conflicto de firmas, entrada inválida, doble clic, cambio del PID y cierre del cliente.
+
+## Motor compartido de configuración
+
+- Usa el motor Rust para parser, catálogo, edición, comparación y validación. Prueba preservación de claves desconocidas y documentos que ya existan. El catálogo es compartido. La compatibilidad debe registrarse por versión y plataforma.
+- El adaptador de almacenamiento Windows debe ubicar la raíz privada propia en AppData, resolver rutas y revalidar enlaces y puntos de reanálisis. La FFI distingue revisión ausente y revisión de bytes, incluye un token de concurrencia en escrituras y devuelve códigos de error sin rutas.
+- Antes de habilitar un destino externo, prueba reemplazo atómico de un archivo previo, bloqueo concurrente, fallo de permisos, interrupción antes del reemplazo, copias corruptas, actualizaciones de Player y prevención de borrado silencioso. La función de reemplazo y las garantías de bloqueo deben validarse específicamente en NTFS.
+- Una escritura exitosa sólo acredita persistencia. Registra por separado si el cliente reconoce el valor y si se observó el efecto. El lanzador de macOS ofrece apertura normal con o sin borrador, sin aplicar los cambios del editor.
