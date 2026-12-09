@@ -107,6 +107,12 @@ private struct FluentButtonSurface: View {
         }
     }
 
+    private var showsFocus: Bool {
+        guard focused, enabled else { return false }
+        if case .navigation = kind { return selected }
+        return true
+    }
+
     private var outlined: Bool {
         switch kind {
         case .standard, .danger: return true
@@ -130,7 +136,7 @@ private struct FluentButtonSurface: View {
                     }
             }
             .overlay {
-                if focused && enabled {
+                if showsFocus {
                     shape.strokeBorder(ink.accent, lineWidth: 2)
                 } else if outlined {
                     shape.strokeBorder(ink.border, lineWidth: 1)
