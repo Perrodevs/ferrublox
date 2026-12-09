@@ -18,6 +18,7 @@ final class FastFlagsSession: ObservableObject {
     var hasPendingEdits: Bool { document != (draft?.json ?? "{}") }
     var pendingJSON: String? { hasPendingEdits ? document : nil }
     private let engine: ConfigurationEngine
+    weak var integrations: IntegrationCoordinator?
 
     init(engine: ConfigurationEngine = .local) { self.engine = engine }
 
@@ -151,6 +152,7 @@ final class FastFlagsSession: ObservableObject {
         perform {
             try await Task.detached { try ConfigurationFiles.write(engine.export(text), to: url) }.value
             self.feedback = "exported"
+            self.integrations?.notify(.exportCompleted)
         }
     }
 

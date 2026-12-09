@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 
 struct PerformanceHistory: View {
     let language: AppLanguage
+    @Binding var requestedSession: UUID?
     @EnvironmentObject private var monitor: PerformanceController
     @State private var selected: PerformanceSession?
     @State private var deleteTarget: PerformanceSession?
@@ -13,6 +14,12 @@ struct PerformanceHistory: View {
     @Environment(\.fluent) private var ink
 
     private var t: (String, String) -> String { language.text }
+
+    private func selectRequestedSession() {
+        guard let id = requestedSession, let session = monitor.sessions.first(where: { $0.id == id }) else { return }
+        requestedSession = nil
+        selected = session
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -69,7 +76,11 @@ struct PerformanceHistory: View {
                 .padding(.horizontal, FluentLayout.inset)
                 .padding(.bottom, 12)
             }
-        }.disabled(monitor.busy)
+        }
+        .onAppear(perform: selectRequestedSession)
+        .onChange(of: monitor.sessions.map(\.id)) { _ in selectRequestedSession() }
+        .onChange(of: requestedSession) { _ in selectRequestedSession() }
+        .disabled(monitor.busy)
         .sheet(item: $renameTarget) { target in
             FluentDialog(title: t("Nombre de la sesión", "Session name"), symbol: "pencil") {
                 TextField(t("Nombre", "Name"), text: $name)

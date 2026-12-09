@@ -38,6 +38,8 @@ final class PerformanceController: ObservableObject {
     private var recordedPID: Int32?
     private var recordedStart: UInt64?
     private var missedPlayer = 0
+    weak var integrations: IntegrationCoordinator?
+    private var historyLink: String?
 
     convenience init() {
         let provider = PerformanceProvider()
@@ -92,6 +94,7 @@ final class PerformanceController: ObservableObject {
         missedPlayer = 0
         recordedPID = player.pid
         recordedStart = player.startUS
+        historyLink = integrations?.evidence(for: player)
         origin = nil
         recording.removeAll(keepingCapacity: true)
         phase = .recording
@@ -106,6 +109,7 @@ final class PerformanceController: ObservableObject {
                 pending = try PerformanceSession(title: "", notes: "", date: date, version: recordedVersion,
                     intervalSeconds: recordingInterval, system: ProcessInfo.processInfo.operatingSystemVersionString, samples: recording)
                 phase = .stopped
+                integrations?.notify(.recordingEnded)
             } catch { issue = "summary" }
         } else { issue = "empty" }
         recording.removeAll()
@@ -114,6 +118,7 @@ final class PerformanceController: ObservableObject {
 
     func discard() {
         pending = nil
+        historyLink = nil
         phase = .idle
     }
 
@@ -121,8 +126,10 @@ final class PerformanceController: ObservableObject {
         guard var session = pending else { return }
         session.title = String(title.prefix(80))
         session.notes = String(notes.prefix(400))
+        let association = historyLink
         perform {
             try await self.archive.save(session)
+            self.integrations?.saved(session, association: association)
             self.discard()
             try await self.readArchive()
         }
@@ -140,6 +147,7 @@ final class PerformanceController: ObservableObject {
     func delete(_ id: UUID) {
         perform {
             try await self.archive.delete(id)
+            self.integrations?.removed(id)
             try await self.readArchive()
         }
     }
@@ -150,6 +158,7 @@ final class PerformanceController: ObservableObject {
                 let bytes = try csv ? Data(session.csv().utf8) : PerformanceArchive.exportJSON(session)
                 try ConfigurationFiles.writePerformanceExport(bytes, to: url)
             }.value
+            self.integrations?.notify(.exportCompleted)
         }
     }
 

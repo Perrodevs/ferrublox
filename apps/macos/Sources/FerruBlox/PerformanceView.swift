@@ -4,6 +4,7 @@ import SwiftUI
 struct PerformanceView: View {
     let language: AppLanguage
     @ObservedObject var connection: ConnectivityController
+    @ObservedObject var library: LibraryCoordinator
     @EnvironmentObject private var monitor: PerformanceController
     @State private var pane = "live"
     @State private var metric = LabMetric.cpu
@@ -32,12 +33,16 @@ struct PerformanceView: View {
             if pane == "live" {
                 live
             } else if pane == "history" {
-                PerformanceHistory(language: language)
+                PerformanceHistory(language: language, requestedSession: $library.requestedPerformance)
             } else {
                 PerformanceCompare(language: language, sessions: monitor.sessions, loading: monitor.busy)
             }
         }
-        .onAppear { updatePane(pane) }
+        .onAppear {
+            if library.requestedPerformance != nil { pane = "history" }
+            updatePane(pane)
+        }
+        .onChange(of: library.requestedPerformance) { if $0 != nil { pane = "history" } }
         .onChange(of: pane, perform: updatePane)
         .onDisappear {
             monitor.setVisible(false)

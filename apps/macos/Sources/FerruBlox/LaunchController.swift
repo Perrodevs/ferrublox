@@ -79,10 +79,11 @@ final class LaunchController: ObservableObject {
         }
     }
 
-    func start(place: String?, state: AppState) {
+    func start(place: String?, state: AppState, integrations: IntegrationCoordinator? = nil) {
         guard task == nil else { return }
         generation += 1
         stage = .detecting
+        let requestedAt = Date()
         let started = ProcessInfo.processInfo.systemUptime
         task = Task { [self] in
             do {
@@ -91,14 +92,16 @@ final class LaunchController: ObservableObject {
                 }
                 let outcome: LaunchOutcome = place != nil ? .experience : (result.reused ? .reused : .started)
                 last = LaunchRecord(outcome: outcome, duration: result.duration, pid: result.session.pid)
+                integrations?.launchFinished(place: place, requestedAt: requestedAt, outcome: outcome, session: result.session)
             } catch {
                 let failure = error as? RobloxLaunchError ?? .dispatchFailed
                 let cancelled = failure == .cancelled || error is CancellationError
                 if !cancelled {
                     failures = Array(([failure] + failures).prefix(5))
                 }
-                last = LaunchRecord(outcome: cancelled ? .cancelled : .failure(failure),
-                                    duration: ProcessInfo.processInfo.systemUptime - started, pid: nil)
+                let outcome: LaunchOutcome = cancelled ? .cancelled : .failure(failure)
+                last = LaunchRecord(outcome: outcome, duration: ProcessInfo.processInfo.systemUptime - started, pid: nil)
+                integrations?.launchFinished(place: place, requestedAt: requestedAt, outcome: outcome, session: nil)
             }
             stage = nil
             task = nil

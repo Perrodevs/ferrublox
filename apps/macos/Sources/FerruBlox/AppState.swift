@@ -3,7 +3,7 @@ import SwiftUI
 
 enum AppVersion {
     static var alpha: String {
-        (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.4.0") + "-alpha"
+        (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.5.0") + "-alpha"
     }
 }
 
@@ -32,11 +32,13 @@ enum AppLanguage: String, CaseIterable {
 }
 
 enum Panel: String, CaseIterable {
-    case general, performance, fastFlags, customization, appearance, diagnostics, about
+    case general, library, performance, fastFlags, customization, appearance, integrations, diagnostics, about
 
     func title(_ language: AppLanguage) -> String {
         switch self {
         case .general: return "General"
+        case .library: return language.text("Biblioteca", "Library")
+        case .integrations: return language.text("Integraciones", "Integrations")
         case .performance: return language.text("Rendimiento", "Performance")
         case .fastFlags: return "FastFlags"
         case .customization: return language.text("Personalización", "Customization")
@@ -49,6 +51,8 @@ enum Panel: String, CaseIterable {
     var shortcut: KeyEquivalent {
         switch self {
         case .general: return "1"
+        case .library: return "8"
+        case .integrations: return "9"
         case .performance: return "2"
         case .fastFlags: return "3"
         case .appearance: return "4"
@@ -61,6 +65,8 @@ enum Panel: String, CaseIterable {
     var symbol: String {
         switch self {
         case .general: return "house"
+        case .library: return "books.vertical"
+        case .integrations: return "puzzlepiece.extension"
         case .performance: return "chart.xyaxis.line"
         case .fastFlags: return "slider.horizontal.3"
         case .customization: return "paintbrush.pointed"
@@ -78,6 +84,7 @@ final class AppState: ObservableObject {
     @Published private(set) var inspecting = false
     @Published private(set) var updatedAt: Date?
 
+    var onInspection: ((RobloxReport) -> Void)?
     private var needsRefresh = false
     // Updated when the user explicitly loads or saves the FerruBlox draft.
     var lastDraftRevision: String? {
@@ -96,6 +103,7 @@ final class AppState: ObservableObject {
             }.value
         } while needsRefresh
         updatedAt = Date()
+        if let report { onInspection?(report) }
     }
 }
 

@@ -232,7 +232,9 @@ struct ProfileLibraryView: View {
             detail: l("El archivo incluye las notas, el borrador FastFlags y los recursos vinculados.",
                       "The file includes notes, the FastFlags draft, and linked resources.")
         ) { url in
-            library.run({ try $0.exportProfile(id, to: url) }) { _ in }
+            library.run({ try $0.exportProfile(id, to: url) }) { _ in
+                library.integrations?.notify(.exportCompleted)
+            }
         }
     }
 

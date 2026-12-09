@@ -14,6 +14,7 @@ struct MainWindow: View {
     @Binding var language: AppLanguage
     @EnvironmentObject private var state: AppState
     @EnvironmentObject private var launch: LaunchController
+    @EnvironmentObject private var integrations: IntegrationCoordinator
     @Environment(\.fluent) private var ink
     @Environment(\.openWindow) private var openWindow
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -88,23 +89,41 @@ struct MainWindow: View {
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didLaunchApplicationNotification), perform: updateOnPlayerEvent)
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didTerminateApplicationNotification), perform: updateOnPlayerEvent)
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification), perform: updateOnPlayerEvent)
+        .onChange(of: language) { connectIntegrations(language: $0) }
         .task {
+            connectIntegrations(language: language)
             if state.report == nil { await state.refresh() }
         }
+    }
+
+    private func connectIntegrations(language: AppLanguage) {
+        let open = openWindow
+        integrations.connect(state: state, language: language) { open(id: "main") }
     }
 
     @ViewBuilder private func page(_ panel: Panel) -> some View {
         switch panel {
         case .general: FluentPage { general }
+        case .library:
+            ExperienceLibraryView(language: language, library: integrations.library,
+                                  launch: { begin(place: $0) }, showPerformance: {
+                integrations.library.requestedPerformance = $0
+                state.panel = .performance
+            }, toggleHistory: integrations.setHistory)
         case .performance:
-            PerformanceView(language: language, connection: tools.connection)
+            PerformanceView(language: language, connection: tools.connection, library: integrations.library)
                 .environmentObject(tools.performance)
+                .onAppear { tools.performance.integrations = integrations }
+        case .integrations:
+            IntegrationsView(language: language, services: integrations)
         case .fastFlags:
             FastFlagsView(language: language) { state.lastDraftRevision = $0 }
                 .environmentObject(tools.flags)
+                .onAppear { tools.flags.integrations = integrations }
         case .customization:
             CustomizationView(appearance: $appearance, language: language, library: tools.customization,
                               openDraft: loadProfileDraft)
+                .onAppear { tools.customization.integrations = integrations }
         case .appearance: AppearanceView(appearance: $appearance, language: $language)
         case .diagnostics: FluentPage { diagnostics }
         case .about: FluentPage { about }
@@ -310,7 +329,7 @@ struct MainWindow: View {
     private func sendLaunch(place: String?) {
         launchWarning = nil
         openWindow(id: "launcher")
-        launch.start(place: place, state: state)
+        launch.start(place: place, state: state, integrations: integrations)
     }
 
     private func updateOnPlayerEvent(_ event: Notification) {

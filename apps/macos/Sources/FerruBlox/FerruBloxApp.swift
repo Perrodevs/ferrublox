@@ -1,3 +1,4 @@
+import AppKit
 import FerruPlatform
 import SwiftUI
 
@@ -5,6 +6,8 @@ import SwiftUI
 struct FerruBloxApp: App {
     @StateObject private var state = AppState()
     @StateObject private var launch = LaunchController()
+    @State private var integrations = IntegrationCoordinator()
+    @NSApplicationDelegateAdaptor(FerruApplicationLifecycle.self) private var lifecycle
     @AppStorage("appearance.theme") private var legacyTheme = "system"
     @AppStorage("appearance.customization") private var appearanceData = Data()
     @AppStorage("appearance.language") private var language: AppLanguage = .system
@@ -26,6 +29,8 @@ struct FerruBloxApp: App {
             FluentRoot(appearance: settings) { MainWindow(appearance: visualSettings, language: $language) }
                 .environmentObject(state)
                 .environmentObject(launch)
+                .environmentObject(integrations)
+                .onAppear { lifecycle.integrations = integrations }
                 .environment(\.locale, language.locale)
                 .preferredColorScheme(settings.theme.scheme)
         }

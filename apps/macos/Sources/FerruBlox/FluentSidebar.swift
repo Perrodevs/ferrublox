@@ -8,9 +8,9 @@ struct FluentSidebar: View {
 
     private var groups: [(String, [Panel])] {
         [
-            (language.text("Inicio", "Home"), [.general, .performance]),
+            (language.text("Inicio", "Home"), [.general, .library, .performance]),
             (language.text("Configuración", "Settings"), [.fastFlags, .customization, .appearance]),
-            (language.text("Herramientas", "Tools"), [.diagnostics]),
+            (language.text("Herramientas", "Tools"), [.integrations, .diagnostics]),
             ("FerruBlox", [.about])
         ]
     }

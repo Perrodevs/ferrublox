@@ -57,6 +57,17 @@ public actor PerformanceProvider {
         self.readProcess = readProcess
     }
 
+    /// Transient identity for associating a saved recording with a verified launch record.
+    public static func verifiedStart(of expected: RobloxSession) -> UInt64? {
+        guard let before = counters(expected.pid),
+              let app = NSRunningApplication(processIdentifier: expected.pid),
+              app.bundleIdentifier == RobloxInspector.playerID,
+              let observed = PlayerWorkspace.observations([app]).first,
+              observed.isRegular, observed.session == expected,
+              let after = counters(expected.pid), before.startUS == after.startUS else { return nil }
+        return after.startUS
+    }
+
     public func sample() -> PerformanceReading {
         let pids = regularPIDs()
         let session: RobloxSession?

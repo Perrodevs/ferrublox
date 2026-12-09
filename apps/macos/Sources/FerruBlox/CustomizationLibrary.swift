@@ -10,6 +10,7 @@ final class CustomizationLibrary: ObservableObject {
     @Published private(set) var problem: String?
     @Published private(set) var feedback: String?
     let engine: CustomizationEngine
+    weak var integrations: IntegrationCoordinator?
 
     init(engine: CustomizationEngine = .local) { self.engine = engine }
 
