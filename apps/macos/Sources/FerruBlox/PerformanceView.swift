@@ -22,11 +22,11 @@ struct PerformanceView: View {
                 Text(t("Comparar", "Compare")).tag("compare")
             }
             .pickerStyle(.segmented).labelsHidden()
-            .padding(.horizontal, 24).padding(.vertical, 8)
+            .padding(.horizontal, FluentLayout.inset).padding(.bottom, 10)
             .accessibilityIdentifier("perf.tabs")
             if let issue = monitor.issue {
-                Label(language.labIssue(issue), systemImage: "exclamationmark.circle")
-                    .font(.callout).padding(.horizontal, 24)
+                FluentNotice(text: language.labIssue(issue), symbol: "exclamationmark.circle", tone: .warning)
+                    .padding(.horizontal, FluentLayout.inset).padding(.bottom, 8)
                     .accessibilityIdentifier("perf.issue")
             }
             if pane == "live" {
@@ -34,32 +34,52 @@ struct PerformanceView: View {
             } else if pane == "history" {
                 PerformanceHistory(language: language)
             } else {
-                PerformanceCompare(language: language, sessions: monitor.sessions)
+                PerformanceCompare(language: language, sessions: monitor.sessions, loading: monitor.busy)
             }
         }
-        .onAppear { monitor.setVisible(pane == "live") }
-        .onChange(of: pane) { monitor.setVisible($0 == "live") }
+        .onAppear { updatePane(pane) }
+        .onChange(of: pane, perform: updatePane)
+        .onDisappear {
+            monitor.setVisible(false)
+            monitor.setHistoryVisible(false)
+        }
         .onChange(of: monitor.pending?.id) { new in
             if new == nil { title = ""; notes = "" }
         }
-        .alert(t("¿Descartar la grabación?", "Discard this recording?"), isPresented: $confirmDiscard) {
-            Button(t("Descartar", "Discard"), role: .destructive) { monitor.discard() }
-            Button(t("Cancelar", "Cancel"), role: .cancel) {}
-        } message: { Text(t("Las muestras de esta grabación aún no se han guardado.", "The samples in this recording have not been saved yet.")) }
+        .sheet(isPresented: $confirmDiscard) {
+            FluentDialog(title: t("¿Descartar la grabación?", "Discard this recording?"), symbol: "trash") {
+                Text(t("Las muestras de esta grabación aún no se han guardado.", "The samples in this recording have not been saved yet."))
+                    .fixedSize(horizontal: false, vertical: true)
+            } actions: {
+                Button(t("Cancelar", "Cancel"), role: .cancel) { confirmDiscard = false }
+                    .keyboardShortcut(.cancelAction)
+                Button(t("Descartar", "Discard"), role: .destructive) {
+                    monitor.discard()
+                    confirmDiscard = false
+                }.fluentButton(.danger)
+            }
+        }
+    }
+
+    private func updatePane(_ name: String) {
+        monitor.setVisible(name == "live")
+        monitor.setHistoryVisible(name != "live")
     }
 
     private var live: some View {
-        Form {
-            Section {
+        FluentPage {
+            FluentCard {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Roblox Player").font(.headline)
-                        Text(playerStatus).foregroundStyle(.secondary).font(.caption)
+                        FluentHeading(title: "Roblox Player")
+                        FluentBadge(text: playerStatus, symbol: monitor.latest?.player != nil ? "circle.fill" : "circle",
+                                    tone: monitor.latest?.player != nil ? .positive : .neutral)
                     }
                     Spacer()
                     switch monitor.phase {
                     case .idle:
                         Button(t("Iniciar grabación", "Start recording")) { monitor.start() }
+                            .fluentButton(.primary)
                             .disabled(monitor.latest?.player == nil || monitor.latest?.playerVersion == nil)
                             .accessibilityIdentifier("perf.start")
                     case .recording:
@@ -87,13 +107,13 @@ struct PerformanceView: View {
                     HStack {
                         Button(t("Guardar sesión", "Save session")) {
                             monitor.save(title: title.trimmingCharacters(in: .whitespacesAndNewlines), notes: notes)
-                        }.accessibilityIdentifier("perf.save")
+                        }.fluentButton(.primary).accessibilityIdentifier("perf.save")
                         Button(t("Descartar…", "Discard…")) { confirmDiscard = true }
                             .accessibilityIdentifier("perf.discard")
                     }.disabled(monitor.busy)
                 }
             }
-            Section(t("Muestras recientes de Roblox", "Recent Roblox samples")) {
+            FluentCard(title: t("Muestras recientes de Roblox", "Recent Roblox samples")) {
                 Picker(t("Métrica", "Metric"), selection: $metric) {
                     ForEach(LabMetric.allCases, id: \.self) { Text($0.name(language)).tag($0) }
                 }.pickerStyle(.segmented).accessibilityIdentifier("perf.liveMetric")
@@ -105,27 +125,31 @@ struct PerformanceView: View {
                 Text(t("100 % de CPU equivale a un núcleo. La memoria residente se mide en MiB.", "100% CPU represents one core. Resident memory is measured in MiB."))
                     .font(.caption).foregroundStyle(.secondary)
             }
-            Section("FerruBlox") {
-                LabeledContent("CPU", value: labCPU(monitor.ownCurrent?.cpu_percent, fallback: unavailable))
-                LabeledContent(t("Memoria residente", "Resident memory"), value: labMemory(monitor.ownCurrent?.rss_bytes, fallback: unavailable))
-            }
-            Section(t("Sistema", "System")) {
-                LabeledContent(t("Estado térmico", "Thermal state"), value: language.labState(monitor.latest?.thermal))
-                LabeledContent(t("Presión de memoria", "Memory pressure"), value: language.labState(monitor.latest?.pressure))
-            }
-            if !recommendations.isEmpty {
-                Section(t("Recomendaciones", "Recommendations")) {
-                    ForEach(recommendations, id: \.self) { Text($0) }
+            HStack(alignment: .top, spacing: FluentLayout.gap) {
+                FluentCard(title: "FerruBlox") {
+                    LabeledContent("CPU", value: labCPU(monitor.ownCurrent?.cpu_percent, fallback: unavailable))
+                    LabeledContent(t("Memoria residente", "Resident memory"), value: labMemory(monitor.ownCurrent?.rss_bytes, fallback: unavailable))
+                }
+                FluentCard(title: t("Sistema", "System")) {
+                    LabeledContent(t("Estado térmico", "Thermal state"), value: language.labState(monitor.latest?.thermal))
+                    LabeledContent(t("Presión de memoria", "Memory pressure"), value: language.labState(monitor.latest?.pressure))
                 }
             }
-            Section(t("Fuentes de Roblox", "Roblox sources")) {
+            if !recommendations.isEmpty {
+                FluentCard(title: t("Recomendaciones", "Recommendations")) {
+                    ForEach(recommendations, id: \.self) {
+                        FluentNotice(text: $0, symbol: "lightbulb", tone: .warning)
+                    }
+                }
+            }
+            FluentCard(title: t("Fuentes de Roblox", "Roblox sources")) {
                 LabeledContent(t("Memoria privada", "Private memory"), value: labMemory(monitor.current?.player.private_bytes, fallback: unavailable))
                 LabeledContent("FPS", value: unavailable)
                 LabeledContent(t("Tiempo por fotograma", "Frame time"), value: unavailable)
                 Text(t("FerruBlox carece de una fuente externa verificada de fotogramas para este cliente.", "FerruBlox has no verified external frame measurement source for this client."))
                     .font(.caption).foregroundStyle(.secondary)
             }
-        }.formStyle(.grouped)
+        }
     }
 
     private var playerStatus: String {

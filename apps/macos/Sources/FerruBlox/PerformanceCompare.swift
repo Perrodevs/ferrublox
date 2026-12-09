@@ -4,6 +4,7 @@ import SwiftUI
 struct PerformanceCompare: View {
     let language: AppLanguage
     let sessions: [PerformanceSession]
+    let loading: Bool
     @State private var firstID: UUID?
     @State private var secondID: UUID?
     @State private var monitorApp = false
@@ -17,21 +18,23 @@ struct PerformanceCompare: View {
     private var requestKey: String { [first?.id.uuidString ?? "", second?.id.uuidString ?? "", String(monitorApp)].joined(separator: "/") }
 
     var body: some View {
-        Form {
-            Section {
-                if sessions.count < 2 {
-                    Text(t("Guarda dos sesiones para compararlas.", "Save two sessions to compare them."))
-                        .foregroundStyle(.secondary)
+        FluentPage {
+            FluentCard {
+                if loading && sessions.isEmpty {
+                    FluentProgress(text: t("Cargando historial…", "Loading history…"))
+                } else if sessions.count < 2 {
+                    FluentEmpty(text: t("Guarda dos sesiones para compararlas.", "Save two sessions to compare them."),
+                                symbol: "chart.xyaxis.line")
                 }
                 picker("A · " + t("Referencia", "Baseline"), id: $firstID, excluding: secondID, identifier: "perf.compare.a")
                 picker("B · " + t("Comparación", "Candidate"), id: $secondID, excluding: firstID, identifier: "perf.compare.b")
             }
             if let first, let second, first.id != second.id {
-                Section(t("Evolución", "Trends")) {
-                    Picker(t("Proceso", "Process"), selection: $monitorApp) {
-                        Text("Roblox").tag(false)
-                        Text("FerruBlox").tag(true)
-                    }.pickerStyle(.segmented).accessibilityIdentifier("perf.compare.process")
+                FluentCard(title: t("Evolución", "Trends")) {
+                    FluentToggleRow(title: t("Comparar FerruBlox", "Compare FerruBlox"), isOn: $monitorApp)
+                        .accessibilityIdentifier("perf.compare.process")
+                    Text(monitorApp ? "FerruBlox" : "Roblox")
+                        .font(.caption).foregroundStyle(.secondary)
                     Picker(t("Métrica", "Metric"), selection: $metric) {
                         ForEach(LabMetric.allCases, id: \.self) { Text($0.name(language)).tag($0) }
                     }.pickerStyle(.segmented).accessibilityIdentifier("perf.compare.metric")
@@ -39,7 +42,7 @@ struct PerformanceCompare: View {
                         LabSeries(label: "A", points: points(first)), LabSeries(label: "B", points: points(second))
                     ])
                 }
-                Section(t("Diferencias de B respecto de A", "Differences in B relative to A")) {
+                FluentCard(title: t("Diferencias de B respecto de A", "Differences in B relative to A")) {
                     if let result {
                         LabeledContent(t("Duración", "Duration"), value: delta(result.duration_seconds, divisor: 1, unit: "s"))
                         let differences = metric == .cpu ? result.cpu_percent : result.rss_bytes
@@ -53,10 +56,11 @@ struct PerformanceCompare: View {
                         Text(t("El porcentaje entre paréntesis usa A como referencia. Si A vale cero se omite el cambio relativo.", "Percent change in parentheses is relative to A. A zero baseline has no relative change."))
                             .font(.caption).foregroundStyle(.secondary)
                     } else if failed {
-                        Text(t("No se pudo comparar este par de sesiones.", "This pair of sessions could not be compared."))
+                        FluentNotice(text: t("No se pudo comparar este par de sesiones.", "This pair of sessions could not be compared."),
+                                     symbol: "exclamationmark.circle", tone: .error)
                     } else { ProgressView().controlSize(.small) }
                 }
-                Section(t("Condiciones de prueba", "Test conditions")) {
+                FluentCard(title: t("Condiciones de prueba", "Test conditions")) {
                     DisclosureGroup("A · " + first.displayTitle(language)) {
                         PerformanceConditions(session: first, language: language)
                     }
@@ -71,7 +75,6 @@ struct PerformanceCompare: View {
                 }
             }
         }
-        .formStyle(.grouped)
         .task(id: requestKey) {
             result = nil
             failed = false

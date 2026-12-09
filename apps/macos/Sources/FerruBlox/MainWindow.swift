@@ -1,123 +1,87 @@
 import FerruPlatform
 import SwiftUI
 
+@MainActor
+private final class ToolPanels: ObservableObject {
+    lazy var performance = PerformanceController()
+    lazy var connection = ConnectivityController()
+    lazy var flags = FastFlagsSession()
+}
+
 struct MainWindow: View {
     @Binding var theme: AppTheme
     @Binding var language: AppLanguage
     @EnvironmentObject private var state: AppState
     @EnvironmentObject private var launch: LaunchController
-    @Environment(\.colorSchemeContrast) private var contrast
-    @FocusState private var sidebarFocused: Bool
-    @State private var placeID = ""
-    @State private var copyStatus: Bool?
-    @StateObject private var performance = PerformanceController()
-    @StateObject private var connection = ConnectivityController()
-    @StateObject private var flagsSession = FastFlagsSession()
-    @State private var checkingDraft = false
-    @State private var launchWarning: String?
-    @State private var pendingPlace: String?
-    @State private var showLaunchWarning = false
+    @Environment(\.fluent) private var ink
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @StateObject private var tools = ToolPanels()
+    @State private var placeID = ""
+    @State private var copyNotice: CopyNotice?
+    @State private var checkingDraft = false
+    @State private var launchWarning: LaunchWarning?
+    @State private var revealedPanel: Panel = .general
+
+    private struct LaunchWarning: Identifiable {
+        let id = UUID()
+        let place: String?
+        let message: String
+    }
+
+    private struct CopyNotice: Identifiable {
+        let id = UUID()
+        let copied: Bool
+    }
 
     var body: some View {
+        let panel = state.panel ?? .general
         NavigationSplitView {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 3) {
-                    ForEach(Panel.allCases, id: \.self) { panel in
-                        let selected = state.panel == panel
-                        Button {
-                            state.panel = panel
-                            sidebarFocused = true
-                        } label: {
-                            Label {
-                                Text(panel.title(language))
-                            } icon: {
-                                Image(systemName: panel.symbol)
-                                    .foregroundStyle(selected ? Color.white : .orange)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.vertical, 5)
-                            .padding(.horizontal, 8)
-                            .foregroundStyle(selected ? Color.white : .primary)
-                            .background {
-                                if selected {
-                                    RoundedRectangle(cornerRadius: 5)
-                                        .fill(contrast == .increased ? Color(red: 0.40, green: 0.15, blue: 0.04) : Color(red: 0.61, green: 0.25, blue: 0.10))
-                                }
-                            }
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(selected ? .isSelected : [])
-                        .accessibilityIdentifier("nav." + panel.rawValue)
-                    }
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-            }
-            .accessibilityLabel(language.text("Barra lateral", "Sidebar"))
-            .focusable()
-            .focused($sidebarFocused)
-            .onMoveCommand { direction in
-                let panels = Panel.allCases
-                guard let current = state.panel, let index = panels.firstIndex(of: current) else { return }
-                if direction == .down && index + 1 < panels.count { state.panel = panels[index + 1] }
-                if direction == .up && index > 0 { state.panel = panels[index - 1] }
-            }
-            .navigationSplitViewColumnWidth(min: 155, ideal: 180, max: 225)
-            .navigationTitle("FerruBlox")
+            FluentSidebar(language: language, selection: $state.panel)
+                .navigationSplitViewColumnWidth(min: 176, ideal: 202, max: 230)
         } detail: {
-            let panel = state.panel ?? .general
             VStack(alignment: .leading, spacing: 0) {
-                Text(panel.title(language))
-                    .font(.largeTitle.bold())
-                    .accessibilityAddTraits(.isHeader)
-                    .padding(.horizontal, 24)
-                    .padding(.top, 20)
-                    .padding(.bottom, 6)
-                if panel == .performance {
-                    PerformanceView(language: language, connection: connection)
-                        .environmentObject(performance)
-                        .onDisappear { performance.setVisible(false) }
-                } else if panel == .fastFlags {
-                    FastFlagsView(language: language) { state.lastDraftRevision = $0 }
-                        .environmentObject(flagsSession)
-                } else {
-                    Form {
-                        switch panel {
-                        case .general: general
-                        case .appearance: appearance
-                        case .diagnostics: diagnostics
-                        case .about: about
-                        case .fastFlags, .performance: EmptyView()
+                HStack {
+                    Text(panel.title(language))
+                        .font(.system(size: 29, weight: .semibold))
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 8)
+                    if panel == .general || panel == .diagnostics { refreshButton }
+                }
+                .padding(.horizontal, FluentLayout.inset)
+                .padding(.top, 19)
+                .padding(.bottom, 15)
+                .frame(maxWidth: 900)
+                .frame(maxWidth: .infinity)
+
+                page(panel)
+                    .opacity(reduceMotion || revealedPanel == panel ? 1 : 0)
+                    .offset(y: reduceMotion || revealedPanel == panel ? 0 : 3)
+                    .task(id: panel) {
+                        guard !reduceMotion, revealedPanel != panel else {
+                            revealedPanel = panel
+                            return
                         }
+                        await Task.yield()
+                        guard !Task.isCancelled else { return }
+                        withAnimation(.easeOut(duration: 0.15)) { revealedPanel = panel }
                     }
-                    .formStyle(.grouped)
-                }
             }
-            .background(Color(nsColor: .windowBackgroundColor))
-            .toolbar {
-                if panel == .general || panel == .diagnostics {
-                    Button {
-                        Task { await state.refresh() }
-                    } label: {
-                        Label(language.text("Actualizar", "Refresh"), systemImage: "arrow.clockwise")
-                    }
-                    .help(language.text("Volver a inspeccionar Roblox (⌘R)", "Inspect Roblox again (⌘R)"))
-                    .accessibilityIdentifier("inspection.refresh")
-                    .disabled(state.inspecting)
-                }
-            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(ink.canvas)
         }
-        .frame(minWidth: 635, minHeight: 435)
-        .alert(language.text("Configuración de FerruBlox", "FerruBlox configuration"),
-               isPresented: $showLaunchWarning) {
-            Button(language.text("Abrir Roblox normalmente", "Open Roblox normally")) {
-                sendLaunch(place: pendingPlace)
+        .frame(minWidth: 664, minHeight: 450)
+        .sheet(item: $launchWarning) { warning in
+            FluentDialog(title: language.text("Configuración de FerruBlox", "FerruBlox configuration"),
+                         symbol: "exclamationmark.triangle") {
+                Text(warning.message).fixedSize(horizontal: false, vertical: true)
+            } actions: {
+                Button(language.text("Cancelar", "Cancel"), role: .cancel) { launchWarning = nil }
+                    .keyboardShortcut(.cancelAction)
+                Button(language.text("Abrir Roblox normalmente", "Open Roblox normally")) {
+                    sendLaunch(place: warning.place)
+                }.fluentButton(.primary)
             }
-            Button(language.text("Cancelar", "Cancel"), role: .cancel) { pendingPlace = nil }
-        } message: {
-            Text(launchWarning ?? "")
         }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didLaunchApplicationNotification), perform: updateOnPlayerEvent)
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didTerminateApplicationNotification), perform: updateOnPlayerEvent)
@@ -127,58 +91,166 @@ struct MainWindow: View {
         }
     }
 
+    @ViewBuilder private func page(_ panel: Panel) -> some View {
+        switch panel {
+        case .general: FluentPage { general }
+        case .performance:
+            PerformanceView(language: language, connection: tools.connection)
+                .environmentObject(tools.performance)
+        case .fastFlags:
+            FastFlagsView(language: language) { state.lastDraftRevision = $0 }
+                .environmentObject(tools.flags)
+        case .appearance: FluentPage { appearance }
+        case .diagnostics: FluentPage { diagnostics }
+        case .about: FluentPage { about }
+        }
+    }
+
+    private var refreshButton: some View {
+        Button {
+            Task { await state.refresh() }
+        } label: {
+            Label(language.text("Actualizar", "Refresh"), systemImage: "arrow.clockwise")
+        }
+        .help(language.text("Volver a inspeccionar Roblox (⌘R)", "Inspect Roblox again (⌘R)"))
+        .accessibilityIdentifier("inspection.refresh")
+        .disabled(state.inspecting)
+    }
+
     @ViewBuilder private var general: some View {
         if let report = state.report {
-            Section(language.text("Cliente instalado", "Installed client")) {
-                if report.installations.isEmpty {
-                    Label(language.text("Roblox Player no encontrado", "Roblox Player not found"), systemImage: "magnifyingglass")
-                    Text(language.text("Actualiza la inspección después de instalar el cliente oficial.", "Refresh the inspection after installing the official client."))
-                        .foregroundStyle(.secondary)
+            launchCard(report)
+            ForEach(report.installations, id: \.url) { app in
+                installationStrip(app, distinguish: report.installations.count > 1)
+            }
+            placeControls
+            FluentHeading(title: language.text("Accesos rápidos", "Quick access"))
+                .padding(.top, 3)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: FluentLayout.gap) {
+                    quickLink(.performance, detail: language.text("Graba y compara sesiones", "Record and compare sessions"))
+                    quickLink(.fastFlags, detail: language.text("Edita el borrador local", "Edit the local draft"))
+                }.fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: FluentLayout.gap) {
+                    quickLink(.performance, detail: language.text("Graba y compara sesiones", "Record and compare sessions"))
+                    quickLink(.fastFlags, detail: language.text("Edita el borrador local", "Edit the local draft"))
                 }
-                ForEach(report.installations, id: \.url) { app in
-                    HStack(spacing: 12) {
-                        Image(systemName: "shippingbox")
-                            .font(.system(size: 28, weight: .medium))
-                            .foregroundStyle(.orange)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("Roblox Player").font(.headline)
-                            Text(app.url.lastPathComponent).font(.caption).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Text(app.architectureText(language))
-                            .font(.system(.callout, design: .monospaced))
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 4)
-                    LabeledContent(language.text("Versión", "Version"), value: app.version)
-                    LabeledContent(language.text("Firma del cliente", "Client signature"), value: app.signature.description(language))
-                }
-                LabeledContent(language.text("Proceso", "Process"), value: runningText(report))
             }
         } else {
             inspectionStatus
         }
-        Section(language.text("Lanzamiento", "Launch")) {
+    }
+
+    private func launchCard(_ report: RobloxReport) -> some View {
+        let verified = report.installations.contains { $0.signature == .official }
+        return FluentCard {
+            HStack(alignment: .top, spacing: 12) {
+                tile("shippingbox", size: 44)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Roblox Player").font(.system(size: 20, weight: .semibold))
+                    if report.installations.isEmpty {
+                        Text(language.text("Cliente no encontrado", "Client not found"))
+                    } else if verified {
+                        Text(language.text("Cliente oficial instalado", "Official client installed"))
+                    } else {
+                        Text(language.text("No se verificó un cliente oficial", "No official client verified"))
+                    }
+                }
+                Spacer(minLength: 4)
+                FluentBadge(text: runningText(report), symbol: report.isRunning ? "circle.fill" : "circle",
+                            tone: report.isRunning ? .positive : .neutral)
+                    .padding(.top, 4)
+            }
+            if report.installations.isEmpty {
+                Text(language.text("Actualiza la inspección después de instalar el cliente oficial.",
+                                   "Refresh the inspection after installing the official client."))
+                    .foregroundStyle(ink.muted)
+            }
             Button {
                 begin(place: nil)
             } label: {
                 Label(language.text("Abrir Roblox", "Open Roblox"), systemImage: "play.fill")
+                    .padding(.horizontal, 3)
+                    .frame(minHeight: 34)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(Color(red: 0.61, green: 0.25, blue: 0.10))
+            .fluentButton(.primary)
             .accessibilityIdentifier("launch.player")
-            HStack {
-                TextField(language.text("Place ID de la experiencia", "Experience Place ID"), text: $placeID)
-                    .textFieldStyle(.roundedBorder)
-                    .accessibilityIdentifier("launch.placeID")
-                    .onSubmit { if !placeID.isEmpty && !launch.busy { begin(place: placeID) } }
-                Button(language.text("Abrir experiencia", "Open experience")) { begin(place: placeID) }
-                    .disabled(placeID.isEmpty)
-                    .accessibilityIdentifier("launch.experience")
+            .disabled(launch.busy || checkingDraft)
+            .padding(.top, 3)
+        }
+        .overlay(alignment: .leading) {
+            RoundedRectangle(cornerRadius: 2).fill(ink.accent)
+                .frame(width: 3).padding(.vertical, 7).allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func installationStrip(_ app: RobloxInstallation, distinguish: Bool) -> some View {
+        FluentCard(title: distinguish ? app.url.lastPathComponent : nil) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 12) {
+                    installationMetrics(app, horizontal: true)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    installationMetrics(app, horizontal: false)
+                }
             }
         }
+    }
+
+    @ViewBuilder private func installationMetrics(_ app: RobloxInstallation, horizontal: Bool) -> some View {
+        FluentMetric(label: language.text("Versión", "Version")) { Text(app.version).textSelection(.enabled) }
+        if horizontal { Divider().frame(height: 31).accessibilityHidden(true) }
+        FluentMetric(label: language.text("Arquitectura", "Architecture")) { Text(app.architectureText(language).uppercased()) }
+        if horizontal { Divider().frame(height: 31).accessibilityHidden(true) }
+        FluentMetric(label: language.text("Integridad", "Integrity")) {
+            FluentBadge(text: app.signature == .official ? language.text("Firma verificada", "Signature verified") : app.signature.description(language),
+                        symbol: app.signature == .official ? "checkmark.shield" : "exclamationmark.shield",
+                        tone: app.signature == .official ? .positive : .warning)
+        }
+    }
+
+    private var placeControls: some View {
+        HStack(spacing: 9) {
+            Text(language.text("Abrir por Place ID", "Open by Place ID"))
+                .fontWeight(.medium).foregroundStyle(ink.muted)
+            Spacer(minLength: 5)
+            TextField(language.text("Place ID de la experiencia", "Experience Place ID"), text: $placeID, prompt: Text("Place ID").foregroundColor(ink.muted))
+                .textFieldStyle(.roundedBorder)
+                .frame(maxWidth: 130)
+                .accessibilityIdentifier("launch.placeID")
+                .onSubmit { if !placeID.isEmpty && !launch.busy { begin(place: placeID) } }
+            Button(language.text("Abrir experiencia", "Open experience")) { begin(place: placeID) }
+                .disabled(placeID.isEmpty)
+                .accessibilityIdentifier("launch.experience")
+        }
         .disabled(launch.busy || checkingDraft)
+    }
+
+    private func quickLink(_ panel: Panel, detail: String) -> some View {
+        Button { state.panel = panel } label: {
+            HStack(spacing: 10) {
+                tile(panel.symbol, size: 32)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(panel.title(language)).font(.system(size: 13, weight: .semibold))
+                    Text(detail).font(.system(size: 11)).foregroundStyle(ink.muted)
+                }
+                Spacer(minLength: 2)
+                Image(systemName: "chevron.right").font(.system(size: 10)).foregroundStyle(ink.muted)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 52)
+        }
+        .accessibilityIdentifier("general.quick." + panel.rawValue)
+    }
+
+    private func tile(_ symbol: String, size: CGFloat) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: size == 44 ? 22 : 16, weight: .medium))
+            .foregroundStyle(ink.accent)
+            .frame(width: size, height: size)
+            .background(ink.selection, in: RoundedRectangle(cornerRadius: FluentLayout.controlRadius))
+            .accessibilityHidden(true)
     }
 
     private func begin(place: String?) {
@@ -188,7 +260,7 @@ struct MainWindow: View {
             defer { checkingDraft = false }
             do {
                 let config = ConfigurationEngine.local
-                let pending = flagsSession.pendingJSON
+                let pending = tools.flags.pendingJSON
                 let draft = try await Task.detached(priority: .userInitiated) {
                     if let pending { _ = try config.parse(pending) }
                     return try config.state()
@@ -227,13 +299,11 @@ struct MainWindow: View {
     }
 
     private func confirmLaunch(_ place: String?, message: String) {
-        pendingPlace = place
-        launchWarning = message
-        showLaunchWarning = true
+        launchWarning = LaunchWarning(place: place, message: message)
     }
 
     private func sendLaunch(place: String?) {
-        pendingPlace = nil
+        launchWarning = nil
         openWindow(id: "launcher")
         launch.start(place: place, state: state)
     }
@@ -246,7 +316,7 @@ struct MainWindow: View {
 
     private var appearance: some View {
         Group {
-            Section(language.text("Pantalla", "Display")) {
+            FluentCard(title: language.text("Pantalla", "Display")) {
                 Picker(language.text("Tema", "Theme"), selection: $theme) {
                     Text(language.text("Automático", "Automatic")).tag(AppTheme.system)
                     Text(language.text("Claro", "Light")).tag(AppTheme.light)
@@ -255,8 +325,8 @@ struct MainWindow: View {
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("appearance.theme")
             }
-            Section(language.text("Idioma de la aplicación", "App language")) {
-                Picker(language.text("Idioma", "Language"), selection: $language) {
+            FluentCard(title: language.text("Idioma de la aplicación", "App language")) {
+                FluentChoice(title: language.text("Idioma", "Language"), selection: $language) {
                     Text(language.text("Del sistema", "System default")).tag(AppLanguage.system)
                     Text("Español").tag(AppLanguage.es)
                     Text("English").tag(AppLanguage.en)
@@ -268,7 +338,7 @@ struct MainWindow: View {
 
     @ViewBuilder private var diagnostics: some View {
         if let report = state.report {
-            Section(language.text("Última inspección", "Latest inspection")) {
+            FluentCard(title: language.text("Última inspección", "Latest inspection")) {
                 LabeledContent(language.text("Instalaciones detectadas", "Installations found"), value: String(report.installations.count))
                 LabeledContent(language.text("Proceso de Roblox", "Roblox process"), value: runningText(report))
                 if let time = state.updatedAt {
@@ -276,14 +346,14 @@ struct MainWindow: View {
                 }
             }
             ForEach(report.installations, id: \.url) { app in
-                Section(app.url.lastPathComponent) {
+                FluentCard(title: app.url.lastPathComponent) {
                     LabeledContent(language.text("Versión", "Version"), value: app.version)
                     LabeledContent(language.text("Compilación", "Build"), value: app.build)
                     LabeledContent(language.text("Arquitectura", "Architecture"), value: app.architectureText(language))
                     LabeledContent(language.text("Firma", "Signature"), value: app.signature.description(language))
                 }
             }
-            Section(language.text("Último lanzamiento", "Last launch")) {
+            FluentCard(title: language.text("Último lanzamiento", "Last launch")) {
                 if let last = launch.last {
                     LabeledContent(language.text("Resultado", "Result"), value: last.outcome.title(language))
                     LabeledContent(language.text("Duración", "Duration"), value: "\(Int(last.duration * 1000)) ms")
@@ -296,31 +366,39 @@ struct MainWindow: View {
                 }
                 if !launch.failures.isEmpty {
                     ForEach(Array(launch.failures.enumerated()), id: \.offset) { _, failure in
-                        Label(failure.message(language), systemImage: "exclamationmark.circle")
+                        FluentNotice(text: failure.message(language), symbol: "exclamationmark.circle", tone: .error)
                     }
                 }
             }
-            Section(language.text("Conectividad local", "Local connectivity")) {
+            FluentCard(title: language.text("Conectividad local", "Local connectivity")) {
                 LabeledContent(language.text("Estado", "Status"), value: launch.network.title(language))
                 Button(language.text("Comprobar ruta de red", "Check network path")) { launch.checkNetwork() }
                     .disabled(launch.network == .checking)
             }
-            Section(language.text("Servicio de Roblox", "Roblox service")) {
-                ConnectivitySection(language: language, connection: connection)
+            FluentCard(title: language.text("Servicio de Roblox", "Roblox service")) {
+                ConnectivitySection(language: language, connection: tools.connection)
             }
-            Section(language.text("Motor de inspección", "Inspection engine")) {
+            FluentCard(title: language.text("Motor de inspección", "Inspection engine")) {
                 LabeledContent("Rust", value: report.engineVersion)
                 Button {
                     let pasteboard = NSPasteboard.general
                     pasteboard.clearContents()
-                    copyStatus = pasteboard.setString(launch.anonymized(report: report, language: language), forType: .string)
+                    copyNotice = CopyNotice(copied: pasteboard.setString(launch.anonymized(report: report, language: language), forType: .string))
                 } label: {
                     Label(language.text("Copiar informe anonimizado", "Copy anonymized report"), systemImage: "doc.on.doc")
                 }
                 .accessibilityIdentifier("diagnostics.copy")
-                if let copyStatus {
-                    Text(copyStatus ? language.text("Informe copiado.", "Report copied.") : language.text("No se pudo copiar el informe.", "Could not copy the report."))
-                        .font(.caption)
+                if let copyNotice {
+                    if copyNotice.copied {
+                        FluentToast(text: language.text("Informe copiado.", "Report copied."))
+                            .task(id: copyNotice.id) {
+                                do { try await Task.sleep(nanoseconds: 3_500_000_000) } catch { return }
+                                self.copyNotice = nil
+                            }
+                    } else {
+                        FluentNotice(text: language.text("No se pudo copiar el informe.", "Could not copy the report."),
+                                     symbol: "exclamationmark.circle", tone: .error)
+                    }
                 }
             }
         } else {
@@ -329,27 +407,29 @@ struct MainWindow: View {
     }
 
     private var about: some View {
-        Section {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("FerruBlox").font(.title.bold())
-                Text("Built with Rust. Crafted for Mac.").foregroundStyle(.secondary)
+        Group {
+            FluentCard {
+                FluentBrand(size: 54)
+                Text("Built with Rust. Crafted for Mac.").foregroundStyle(ink.muted)
             }
-            .padding(.vertical, 6)
-            LabeledContent(language.text("Autor", "Author"), value: "poshoDEV")
-            if let report = state.report {
-                LabeledContent(language.text("Versión del motor", "Engine version"), value: report.engineVersion)
-            }
-            LabeledContent(language.text("Plataforma", "Platform"), value: "macOS · Apple Silicon")
-            Link(destination: URL(string: "https://github.com/Perrodevs/ferrublox")!) {
-                Label(language.text("Repositorio en GitHub", "GitHub repository"), systemImage: "arrow.up.right.square")
+            FluentCard(title: language.text("Información", "Information")) {
+                LabeledContent(language.text("Autor", "Author"), value: "poshoDEV")
+                LabeledContent(language.text("Versión", "Version"), value: AppVersion.alpha)
+                if let report = state.report {
+                    LabeledContent(language.text("Versión del motor", "Engine version"), value: report.engineVersion)
+                }
+                LabeledContent(language.text("Plataforma", "Platform"), value: "macOS · Apple Silicon")
+                Link(destination: URL(string: "https://github.com/Perrodevs/ferrublox")!) {
+                    Label(language.text("Repositorio en GitHub", "GitHub repository"), systemImage: "arrow.up.right.square")
+                }
             }
         }
     }
 
     private var inspectionStatus: some View {
-        HStack(spacing: 8) {
-            ProgressView().controlSize(.small)
-            Text(language.text("Inspeccionando el cliente…", "Inspecting the client…"))
+        FluentCard {
+            FluentProgress(text: language.text("Inspeccionando el cliente…", "Inspecting the client…"))
+                .foregroundStyle(ink.muted)
         }
     }
 

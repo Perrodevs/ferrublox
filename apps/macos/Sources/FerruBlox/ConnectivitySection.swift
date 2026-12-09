@@ -30,13 +30,13 @@ struct ConnectivitySection: View {
             .accessibilityIdentifier("diagnostics.https")
         Text("clientsettingscdn.roblox.com")
             .font(.caption).foregroundStyle(.secondary)
-        if connection.busy { ProgressView().controlSize(.small) }
+        if connection.busy { FluentProgress(text: language.text("Comprobando HTTPS…", "Checking HTTPS…")) }
         if let result = connection.result {
             LabeledContent(language.text("Respuesta HTTP", "HTTP response"), value: result.statusCode.map(String.init) ?? "—")
             LabeledContent(language.text("Tiempo de la solicitud", "Request duration"), value: milliseconds(result.requestMilliseconds))
             LabeledContent("DNS", value: result.dnsMilliseconds.map(milliseconds) ?? language.text("Sin muestra", "No sample"))
             if let failure = result.failure {
-                Text(message(failure)).foregroundStyle(.secondary)
+                FluentNotice(text: message(failure), symbol: "exclamationmark.circle", tone: .error)
             }
         }
         Text(language.text("La solicitud mide el servicio de versiones. El ping de la partida se consulta en Roblox.",

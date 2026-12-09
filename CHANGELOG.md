@@ -1,5 +1,9 @@
 # Historial
 
+## 0.3.1 Alpha · 2026-12-09
+
+FerruBlox Fluent lleva el Inspector de grafito o claro cálido a las seis secciones, la ventana de lanzamiento y los diálogos. Agrupa la navegación, destaca la acción de abrir el cliente e incorpora estados de interacción y transiciones breves. Rendimiento carga las sesiones sólo al consultar el historial o la comparación y libera sus series al volver a otra vista.
+
 ## 0.3.0 Alpha · 2026-12-08
 
 Performance Lab mide CPU, memoria residente y señales del sistema sin modificar Roblox. Incluye grabación local, comparación, gráficas y exportación JSON/CSV. Diagnóstico añade una comprobación HTTPS con resultados separados de DNS cuando están disponibles.

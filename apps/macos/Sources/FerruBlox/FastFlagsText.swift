@@ -19,6 +19,14 @@ extension AppLanguage {
         }
     }
 
+    func flagTone(_ key: String) -> FluentBadge.Tone {
+        switch key {
+        case "compatible": return .positive
+        case "restricted", "experimental": return .warning
+        default: return .neutral
+        }
+    }
+
     func flagLabel(_ key: String) -> String {
         switch key {
         case "catalog": return text("Catálogo", "Catalog")

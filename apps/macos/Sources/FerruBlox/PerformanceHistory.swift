@@ -10,6 +10,7 @@ struct PerformanceHistory: View {
     @State private var deleteTarget: PerformanceSession?
     @State private var renameTarget: PerformanceSession?
     @State private var name = ""
+    @Environment(\.fluent) private var ink
 
     private var t: (String, String) -> String { language.text }
 
@@ -22,54 +23,83 @@ struct PerformanceHistory: View {
                 Button { monitor.refreshArchive() } label: { Image(systemName: "arrow.clockwise") }
                     .accessibilityLabel(t("Recargar historial", "Reload history"))
                     .accessibilityIdentifier("perf.reload")
-            }.padding(.horizontal, 24)
+            }.padding(.horizontal, FluentLayout.inset)
             if monitor.unreadable > 0 {
-                Label(t("Archivos de sesión ilegibles", "Unreadable session files") + " · " + String(monitor.unreadable), systemImage: "exclamationmark.circle")
-                    .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 24)
+                FluentNotice(text: t("Archivos de sesión ilegibles", "Unreadable session files") + " · " + String(monitor.unreadable),
+                             symbol: "exclamationmark.circle", tone: .warning)
+                    .padding(.horizontal, FluentLayout.inset)
             }
-            if monitor.sessions.isEmpty {
-                Text(t("Las sesiones guardadas aparecerán aquí.", "Saved sessions will appear here."))
-                    .foregroundStyle(.secondary).padding(.horizontal, 24)
+            if monitor.busy && monitor.sessions.isEmpty {
+                FluentProgress(text: t("Cargando historial…", "Loading history…"))
+                    .padding(.horizontal, FluentLayout.inset)
+                Spacer()
+            } else if monitor.sessions.isEmpty {
+                FluentEmpty(text: t("Las sesiones guardadas aparecerán aquí.", "Saved sessions will appear here."),
+                            symbol: "clock")
+                    .fluentSurface(ink.surface, border: ink.border)
+                    .padding(.horizontal, FluentLayout.inset)
                 Spacer()
             } else {
-                List(monitor.sessions) { session in
-                    HStack {
-                        Button { selected = session } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(session.displayTitle(language)).font(.headline)
-                                Text(session.date.formatted(date: .abbreviated, time: .standard) + " · " + labDuration(session.playerSummary.duration_seconds))
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-                        }.buttonStyle(.plain).accessibilityIdentifier("perf.session." + session.id.uuidString)
-                        Menu {
-                            Button(t("Renombrar…", "Rename…")) { name = session.title; renameTarget = session }
-                            Button(t("Exportar JSON…", "Export JSON…")) { export(session, csv: false) }
-                            Button(t("Exportar CSV…", "Export CSV…")) { export(session, csv: true) }
-                            Divider()
-                            Button(t("Eliminar…", "Delete…"), role: .destructive) { deleteTarget = session }
-                        } label: { Image(systemName: "ellipsis.circle") }
-                        .menuStyle(.borderlessButton).fixedSize()
-                        .accessibilityLabel(t("Opciones de sesión", "Session options"))
-                        .accessibilityIdentifier("perf.menu." + session.id.uuidString)
-                    }.padding(.vertical, 5)
-                }.listStyle(.inset)
+                FluentRows {
+                    ForEach(monitor.sessions) { session in
+                        if session.id != monitor.sessions.first?.id { Divider().padding(.horizontal, 10) }
+                        HStack(spacing: 4) {
+                            Button { selected = session } label: {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(session.displayTitle(language)).font(.headline)
+                                    Text(session.date.formatted(date: .abbreviated, time: .standard) + " · " + labDuration(session.playerSummary.duration_seconds))
+                                        .font(.caption).foregroundStyle(ink.muted)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.vertical, 7)
+                            }.fluentButton(.row).accessibilityIdentifier("perf.session." + session.id.uuidString)
+                            Menu {
+                                Button(t("Renombrar…", "Rename…")) { name = session.title; renameTarget = session }
+                                Button(t("Exportar JSON…", "Export JSON…")) { export(session, csv: false) }
+                                Button(t("Exportar CSV…", "Export CSV…")) { export(session, csv: true) }
+                                Divider()
+                                Button(t("Eliminar…", "Delete…"), role: .destructive) { deleteTarget = session }
+                            } label: { Image(systemName: "ellipsis.circle") }
+                            .menuStyle(.borderlessButton).fixedSize()
+                            .accessibilityLabel(t("Opciones de sesión", "Session options"))
+                            .accessibilityIdentifier("perf.menu." + session.id.uuidString)
+                        }.padding(.trailing, 5)
+                    }
+                }
+                .padding(.horizontal, FluentLayout.inset)
+                .padding(.bottom, 12)
             }
         }.disabled(monitor.busy)
-        .alert(t("Nombre de la sesión", "Session name"), isPresented: presentation($renameTarget), presenting: renameTarget) { target in
-            TextField(t("Nombre", "Name"), text: $name)
-            Button(t("Guardar", "Save")) {
-                monitor.rename(target, title: name.trimmingCharacters(in: .whitespacesAndNewlines))
+        .sheet(item: $renameTarget) { target in
+            FluentDialog(title: t("Nombre de la sesión", "Session name"), symbol: "pencil") {
+                TextField(t("Nombre", "Name"), text: $name)
+                    .textFieldStyle(.roundedBorder)
+            } actions: {
+                Button(t("Cancelar", "Cancel"), role: .cancel) { renameTarget = nil }
+                    .keyboardShortcut(.cancelAction)
+                Button(t("Guardar", "Save")) {
+                    monitor.rename(target, title: name.trimmingCharacters(in: .whitespacesAndNewlines))
+                    renameTarget = nil
+                }.fluentButton(.primary).keyboardShortcut(.defaultAction)
             }
-            Button(t("Cancelar", "Cancel"), role: .cancel) {}
         }
-        .alert(t("¿Eliminar esta sesión?", "Delete this session?"), isPresented: presentation($deleteTarget), presenting: deleteTarget) { target in
-            Button(t("Eliminar", "Delete"), role: .destructive) { monitor.delete(target.id) }
-            Button(t("Cancelar", "Cancel"), role: .cancel) {}
-        } message: { target in Text(target.displayTitle(language)) }
+        .sheet(item: $deleteTarget) { target in
+            FluentDialog(title: t("¿Eliminar esta sesión?", "Delete this session?"), symbol: "trash") {
+                Text(target.displayTitle(language))
+            } actions: {
+                Button(t("Cancelar", "Cancel"), role: .cancel) { deleteTarget = nil }
+                    .keyboardShortcut(.cancelAction)
+                Button(t("Eliminar", "Delete"), role: .destructive) {
+                    monitor.delete(target.id)
+                    deleteTarget = nil
+                }.fluentButton(.danger)
+            }
+        }
         .sheet(item: $selected) { session in
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Text(session.displayTitle(language)).font(.title2.bold())
+                    Text(session.displayTitle(language)).font(.system(size: 18, weight: .semibold))
+                        .accessibilityAddTraits(.isHeader)
                     Spacer()
                     Button(t("Cerrar", "Close")) { selected = nil }.keyboardShortcut(.cancelAction)
                 }
@@ -89,12 +119,9 @@ struct PerformanceHistory: View {
                         }
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }
-            }.padding(20).frame(width: 420, height: 395)
+            }.padding(18).frame(width: 420, height: 395)
+                .background(ink.canvas)
         }
-    }
-
-    private func presentation(_ target: Binding<PerformanceSession?>) -> Binding<Bool> {
-        Binding(get: { target.wrappedValue != nil }, set: { if !$0 { target.wrappedValue = nil } })
     }
 
     private func export(_ session: PerformanceSession, csv: Bool) {

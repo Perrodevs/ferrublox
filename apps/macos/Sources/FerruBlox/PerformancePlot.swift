@@ -23,6 +23,7 @@ struct PerformancePlot: View {
     let language: AppLanguage
     let metric: LabMetric
     let series: [LabSeries]
+    @Environment(\.fluent) private var ink
 
     private struct Mark: Identifiable {
         let id: String
@@ -43,9 +44,9 @@ struct PerformancePlot: View {
             }
         }
         if marks.isEmpty {
-            Text(language.text("Esperando muestras de esta métrica.", "Waiting for samples of this metric."))
-                .font(.callout).foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, minHeight: 76)
+            FluentEmpty(text: language.text("Esperando muestras de esta métrica.", "Waiting for samples of this metric."),
+                        symbol: "chart.xyaxis.line")
+                .fluentSurface(ink.field, border: ink.border)
         } else {
             Chart(marks) { mark in
                 LineMark(x: .value("s", mark.second), y: .value(metric.unit, mark.value),
@@ -57,7 +58,7 @@ struct PerformancePlot: View {
                         .foregroundStyle(by: .value("Series", mark.label))
                 }
             }
-            .chartForegroundStyleScale(range: [Color.orange, Color.blue])
+            .chartForegroundStyleScale(range: [ink.accent, ink.comparison])
             .chartLegend(series.count > 1 ? .visible : .hidden)
             .chartXAxisLabel(language.text("Tiempo (s)", "Time (s)"))
             .chartYAxisLabel(metric.unit)

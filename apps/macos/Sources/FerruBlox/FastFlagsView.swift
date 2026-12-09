@@ -7,6 +7,7 @@ struct FastFlagsView: View {
     let language: AppLanguage
     let onRevision: (String) -> Void
     @EnvironmentObject private var session: FastFlagsSession
+    @Environment(\.fluent) private var ink
     @State private var tab = "catalog"
     @State private var search = ""
     @State private var category = ""
@@ -64,59 +65,82 @@ struct FastFlagsView: View {
 
             Divider()
             if let message = session.feedback {
-                Text(language.flagMessage(message))
-                    .font(.callout)
+                feedback(message)
                     .accessibilityIdentifier("flags.feedback")
             }
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(draftStatus).font(.callout.weight(.medium))
-                    Text(language.text("Escritura en Roblox bloqueada", "Writing to Roblox is blocked"))
-                        .font(.caption).foregroundStyle(.secondary)
+                    FluentBadge(text: language.text("Escritura en Roblox bloqueada", "Writing to Roblox is blocked"),
+                                symbol: "lock", tone: .warning)
                 }
                 Spacer()
                 if session.busy { ProgressView().controlSize(.small) }
                 Button(language.text("Guardar borrador", "Save draft")) { session.save(onRevision: onRevision) }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Color(red: 0.61, green: 0.25, blue: 0.10))
+                    .fluentButton(.primary)
                     .disabled(!session.canWrite || session.needsReview || (!session.hasPendingEdits && session.draft?.exists == true))
                     .accessibilityIdentifier("flags.save")
             }
         }
-        .padding(.horizontal, 24).padding(.vertical, 12)
+        .padding(.horizontal, FluentLayout.inset).padding(.bottom, 14)
         .disabled(session.busy)
         .onAppear { session.open(onRevision: onRevision) }
         .onChange(of: tab) { new in if new == "changes" { session.preview() } }
-        .onChange(of: openPanel) { new in
-            if new { openPanel = false; importFile() }
-        }
         .sheet(item: $detail) { entry in
             FlagDetail(entry: entry, language: language)
                 .environmentObject(session)
         }
-        .alert(item: $confirmation) { action in
-            let title: String, message: String, confirm: String
-            switch action {
-            case .restore:
-                title = language.text("¿Restaurar el borrador?", "Restore the draft?")
-                message = language.text("El respaldo reemplazará el borrador local. Los cambios pendientes del editor se descartarán.", "The backup will replace the local draft. Pending editor changes will be discarded.")
-                confirm = language.text("Restaurar", "Restore")
-            case .backup:
-                title = language.text("¿Respaldar el borrador guardado?", "Back up the saved draft?")
-                message = language.text("El respaldo contendrá la última versión guardada. Tus ediciones pendientes seguirán en el editor.", "The backup will contain the last saved version. Your pending edits will stay in the editor.")
-                confirm = language.text("Crear respaldo", "Create backup")
-            case .importFile:
-                title = language.text("¿Importar otro documento?", "Import another document?")
-                message = language.text("Un archivo válido reemplazará los cambios pendientes del editor.", "A valid file will replace the pending editor changes.")
-                confirm = language.text("Elegir archivo", "Choose file")
-            }
-            return Alert(title: Text(title), message: Text(message), primaryButton: .default(Text(confirm)) {
+        .sheet(item: $confirmation, onDismiss: finishConfirmation) { action in
+            confirmationDialog(action)
+        }
+    }
+
+    private func finishConfirmation() {
+        guard openPanel else { return }
+        openPanel = false
+        importFile()
+    }
+
+    private func confirmationDialog(_ action: Confirmation) -> some View {
+        let title: String, message: String, confirm: String
+        switch action {
+        case .restore:
+            title = language.text("¿Restaurar el borrador?", "Restore the draft?")
+            message = language.text("El respaldo reemplazará el borrador local. Los cambios pendientes del editor se descartarán.", "The backup will replace the local draft. Pending editor changes will be discarded.")
+            confirm = language.text("Restaurar", "Restore")
+        case .backup:
+            title = language.text("¿Respaldar el borrador guardado?", "Back up the saved draft?")
+            message = language.text("El respaldo contendrá la última versión guardada. Tus ediciones pendientes seguirán en el editor.", "The backup will contain the last saved version. Your pending edits will stay in the editor.")
+            confirm = language.text("Crear respaldo", "Create backup")
+        case .importFile:
+            title = language.text("¿Importar otro documento?", "Import another document?")
+            message = language.text("Un archivo válido reemplazará los cambios pendientes del editor.", "A valid file will replace the pending editor changes.")
+            confirm = language.text("Elegir archivo", "Choose file")
+        }
+        return FluentDialog(title: title, symbol: "exclamationmark.triangle") {
+            Text(message).fixedSize(horizontal: false, vertical: true)
+        } actions: {
+            Button(language.text("Cancelar", "Cancel"), role: .cancel) { confirmation = nil }
+                .keyboardShortcut(.cancelAction)
+            Button(confirm) {
+                confirmation = nil
                 switch action {
                 case .restore(let id): session.restore(id: id, onRevision: onRevision)
                 case .backup: session.backup()
                 case .importFile: openPanel = true
                 }
-            }, secondaryButton: .cancel(Text(language.text("Cancelar", "Cancel"))))
+            }.fluentButton(.primary)
+        }
+    }
+
+    @ViewBuilder private func feedback(_ message: String) -> some View {
+        switch message {
+        case "saved", "restored", "backed_up", "imported", "exported":
+            FluentToast(text: language.flagMessage(message))
+        case "edited", "base_changed":
+            FluentNotice(text: language.flagMessage(message), symbol: "info.circle")
+        default:
+            FluentNotice(text: language.flagMessage(message), symbol: "exclamationmark.circle", tone: .error)
         }
     }
 
@@ -129,9 +153,7 @@ struct FastFlagsView: View {
 
     private var catalog: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TextField(language.text("Buscar por nombre o identificador", "Search by name or identifier"), text: $search)
-                .textFieldStyle(.roundedBorder)
-                .accessibilityIdentifier("flags.search")
+            FluentSearch(prompt: language.text("Buscar por nombre o identificador", "Search by name or identifier"), text: $search)
             HStack {
                 Picker(language.text("Categoría", "Category"), selection: $category) {
                     Text(language.text("Todas", "All")).tag("")
@@ -143,34 +165,31 @@ struct FastFlagsView: View {
                 }.accessibilityIdentifier("flags.status")
             }.controlSize(.small)
             if filtered.isEmpty && session.catalog != nil {
-                Text(language.text("Sin resultados", "No results")).foregroundStyle(.secondary)
+                FluentEmpty(text: language.text("Sin resultados", "No results"), symbol: "magnifyingglass")
+                    .fluentSurface(ink.surface, border: ink.border)
             } else {
-                List(filtered) { entry in
-                    Button { detail = entry } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(language.text(entry.name, entry.name_en)).font(.body.weight(.medium))
-                                Text(entry.id).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Label(language.flagCompatibility(entry.compatibility), systemImage: language.flagCompatibilitySymbol(entry.compatibility))
-                                .font(.caption.weight(.medium))
-                                .foregroundStyle(.secondary)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 4)
-                                .background(.primary.opacity(0.06), in: Capsule())
-                            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
-                        }.contentShape(Rectangle()).padding(.vertical, 3)
+                FluentRows {
+                    let entries = filtered
+                    ForEach(entries) { entry in
+                        if entry.id != entries.first?.id { Divider().padding(.horizontal, 10) }
+                        Button { detail = entry } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(language.text(entry.name, entry.name_en)).font(.body.weight(.medium))
+                                    Text(entry.id).font(.system(.caption, design: .monospaced)).foregroundStyle(ink.muted)
+                                }
+                                Spacer(minLength: 8)
+                                FluentBadge(text: language.flagCompatibility(entry.compatibility),
+                                            symbol: language.flagCompatibilitySymbol(entry.compatibility),
+                                            tone: language.flagTone(entry.compatibility))
+                                Image(systemName: "chevron.right").font(.caption).foregroundStyle(ink.muted)
+                                    .accessibilityHidden(true)
+                            }.padding(.vertical, 5)
+                        }
+                        .fluentButton(.row)
+                        .accessibilityIdentifier("flags.entry." + entry.id)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("flags.entry." + entry.id)
-                    .listRowSeparator(.visible)
-                    .listRowSeparatorTint(.primary.opacity(0.12))
-                    .listRowBackground(Color.clear)
                 }
-                .listStyle(.inset)
-                .scrollContentBackground(.hidden)
-                .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
             }
             if let version = session.catalog?.version {
                 Text(language.text("Versión del catálogo", "Catalog version") + " " + version)
@@ -189,7 +208,10 @@ struct FastFlagsView: View {
                     .accessibilityIdentifier("flags.export")
             }
             TextEditor(text: $session.document)
-                .font(.system(.body, design: .monospaced))
+                .font(.system(size: 13, design: .monospaced))
+                .scrollContentBackground(.hidden)
+                .padding(6)
+                .fluentSurface(ink.field, border: ink.border)
                 .disableAutocorrection(true)
                 .accessibilityLabel(language.text("Documento JSON", "JSON document"))
                 .accessibilityIdentifier("flags.json")
@@ -207,20 +229,24 @@ struct FastFlagsView: View {
             }
             if let changes = session.changes {
                 if changes.isEmpty {
-                    Text(language.text("Sin diferencias de contenido.", "No differences in content."))
-                        .foregroundStyle(.secondary)
+                    FluentEmpty(text: language.text("Sin diferencias de contenido.", "No differences in content."),
+                                symbol: "equal.circle")
+                        .fluentSurface(ink.surface, border: ink.border)
                 } else {
-                    List(changes) { change in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(change.key).font(.system(.body, design: .monospaced)).textSelection(.enabled)
-                            HStack {
-                                Text(language.flagLabel(change.kind)).fontWeight(.medium)
-                                if let before = change.before { Text(verbatim: before) }
-                                if change.before != nil && change.after != nil { Image(systemName: "arrow.right") }
-                                if let after = change.after { Text(verbatim: after) }
-                            }.font(.caption)
-                        }.padding(.vertical, 3)
-                    }.listStyle(.inset)
+                    FluentRows {
+                        ForEach(changes) { change in
+                            if change.id != changes.first?.id { Divider().padding(.horizontal, 10) }
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(change.key).font(.system(.body, design: .monospaced)).textSelection(.enabled)
+                                HStack {
+                                    Text(language.flagLabel(change.kind)).fontWeight(.medium)
+                                    if let before = change.before { Text(verbatim: before) }
+                                    if change.before != nil && change.after != nil { Image(systemName: "arrow.right") }
+                                    if let after = change.after { Text(verbatim: after) }
+                                }.font(.caption)
+                            }.padding(8)
+                        }
+                    }
                 }
             }
         }
@@ -234,20 +260,25 @@ struct FastFlagsView: View {
             .disabled(!session.canWrite || session.draft?.exists != true || session.draft?.valid != true)
             .accessibilityIdentifier("flags.backup")
             if session.backups.isEmpty {
-                Text(language.text("Sin respaldos disponibles.", "No backups available.")).foregroundStyle(.secondary)
+                FluentEmpty(text: language.text("Sin respaldos disponibles.", "No backups available."), symbol: "externaldrive")
+                    .fluentSurface(ink.surface, border: ink.border)
             } else {
-                List(session.backups) { backup in
-                    HStack {
-                        VStack(alignment: .leading) {
-                            Text(backup.date.formatted(date: .abbreviated, time: .standard))
-                            Text(String(backup.revision.prefix(12))).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Button(language.text("Restaurar…", "Restore…")) { confirmation = .restore(backup.id) }
-                            .disabled(!session.canWrite)
-                            .accessibilityIdentifier("flags.restore." + backup.id)
+                FluentRows {
+                    ForEach(session.backups) { backup in
+                        if backup.id != session.backups.first?.id { Divider().padding(.horizontal, 10) }
+                        HStack {
+                            VStack(alignment: .leading) {
+                                Text(backup.date.formatted(date: .abbreviated, time: .standard))
+                                Text(String(backup.revision.prefix(12)))
+                                    .font(.system(.caption, design: .monospaced)).foregroundStyle(ink.muted)
+                            }
+                            Spacer()
+                            Button(language.text("Restaurar…", "Restore…")) { confirmation = .restore(backup.id) }
+                                .disabled(!session.canWrite)
+                                .accessibilityIdentifier("flags.restore." + backup.id)
+                        }.padding(8)
                     }
-                }.listStyle(.inset)
+                }
             }
         }
     }

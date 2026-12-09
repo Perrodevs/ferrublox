@@ -20,12 +20,14 @@ final class PerformanceController: ObservableObject {
     @Published private(set) var elapsed = 0.0
     private var recordingInterval = 2
 
-    private let provider = PerformanceProvider()
-    private let archive = PerformanceArchive.local
+    private let archive: PerformanceArchive
+    private let sample: @Sendable () async -> PerformanceReading
+    private let stopSampling: @Sendable () async -> Void
     private var monitor: Task<Void, Never>?
     private var generation = 0
     private var visible = false
-    private var archiveLoaded = false
+    private var historyVisible = false
+    private var loadHistoryWhenIdle = false
     private var previousPlayer: PerformanceEngine.Raw?
     private var previousSelf: PerformanceEngine.Raw?
     private var startedAt: Date?
@@ -37,10 +39,45 @@ final class PerformanceController: ObservableObject {
     private var recordedStart: UInt64?
     private var missedPlayer = 0
 
+    convenience init() {
+        let provider = PerformanceProvider()
+        self.init(archive: .local, sample: { await provider.sample() }, stopSampling: { await provider.stop() })
+    }
+
+    init(archive: PerformanceArchive, sample: @escaping @Sendable () async -> PerformanceReading,
+         stopSampling: @escaping @Sendable () async -> Void) {
+        self.archive = archive
+        self.sample = sample
+        self.stopSampling = stopSampling
+    }
+
+    deinit { monitor?.cancel() }
+
     func setVisible(_ value: Bool) {
+        guard visible != value else { return }
         visible = value
+        if !value {
+            latest = nil
+            current = nil
+            ownCurrent = nil
+            live.removeAll()
+            liveOrigin = nil
+        }
         reconcile()
-        if value && !archiveLoaded { refreshArchive() }
+    }
+
+    func setHistoryVisible(_ value: Bool) {
+        guard historyVisible != value else { return }
+        historyVisible = value
+        if !value {
+            loadHistoryWhenIdle = false
+            sessions.removeAll()
+            unreadable = 0
+        } else if busy {
+            loadHistoryWhenIdle = true
+        } else {
+            refreshArchive()
+        }
     }
 
     func start() {
@@ -117,16 +154,18 @@ final class PerformanceController: ObservableObject {
     }
 
     func refreshArchive() {
+        guard historyVisible else { return }
         perform {
             try await self.readArchive()
         }
     }
 
     private func readArchive() async throws {
+        guard historyVisible else { return }
         let history = try await archive.history()
+        guard historyVisible else { return }
         sessions = history.sessions
         unreadable = history.unreadable
-        archiveLoaded = true
     }
 
     private func perform(_ action: @escaping @MainActor () async throws -> Void) {
@@ -134,7 +173,13 @@ final class PerformanceController: ObservableObject {
         busy = true
         issue = nil
         Task {
-            defer { busy = false }
+            defer {
+                busy = false
+                if loadHistoryWhenIdle {
+                    loadHistoryWhenIdle = false
+                    refreshArchive()
+                }
+            }
             do { try await action() }
             catch PerformanceArchive.Failure.full { issue = "full" }
             catch ConfigurationFiles.Failure.existingFile { issue = "exists" }
@@ -150,42 +195,44 @@ final class PerformanceController: ObservableObject {
             monitor = nil
             previousPlayer = nil
             previousSelf = nil
-            latest = nil
-            current = nil
-            ownCurrent = nil
-            live.removeAll()
-            liveOrigin = nil
             let token = generation
-            Task { if token == generation { await provider.stop() } }
+            Task { if token == generation { await stopSampling() } }
             return
         }
         guard monitor == nil else { return }
         generation += 1
         let token = generation
-        monitor = Task { [weak self, provider] in
+        monitor = Task { [weak self, sample] in
             while !Task.isCancelled {
-                let sample = await provider.sample()
-                guard let self, self.generation == token, !Task.isCancelled else { return }
-                self.ingest(sample)
-                do {
-                    try await Task.sleep(nanoseconds: UInt64(self.phase == .recording ? self.recordingInterval : max(self.interval, 1)) * 1_000_000_000)
-                } catch { return }
+                let reading = await sample()
+                guard let delay = self?.ingest(reading, generation: token) else { return }
+                do { try await Task.sleep(nanoseconds: delay) }
+                catch { return }
             }
         }
     }
 
+    private func ingest(_ reading: PerformanceReading, generation token: Int) -> UInt64? {
+        guard generation == token, !Task.isCancelled else { return nil }
+        ingest(reading)
+        let seconds = phase == .recording ? recordingInterval : max(interval, 1)
+        return UInt64(seconds) * 1_000_000_000
+    }
+
     private func ingest(_ reading: PerformanceReading) {
-        latest = reading
+        if visible { latest = reading }
         let time = reading.timestampNS
         let own = reading.ferrublox.map { raw($0, time: time) }
         let ownPoint = own.flatMap { try? PerformanceEngine.point(previous: previousSelf, current: $0) }
         previousSelf = own
-        ownCurrent = ownPoint
+        if visible { ownCurrent = ownPoint }
         guard let process = reading.player else {
             previousPlayer = nil
-            current = nil
-            live.removeAll()
-            liveOrigin = nil
+            if visible {
+                current = nil
+                if !live.isEmpty { live.removeAll() }
+                liveOrigin = nil
+            }
             if phase == .recording {
                 missedPlayer += 1
                 if reading.playerState == "notRunning" || missedPlayer >= 3 {
@@ -204,13 +251,15 @@ final class PerformanceController: ObservableObject {
         }
         guard let point = try? PerformanceEngine.point(previous: previousPlayer, current: next) else { return }
         previousPlayer = next
-        let base = liveOrigin ?? time
-        liveOrigin = base
-        let sample = LabSample(player: point.relative(to: base), ferrublox: ownPoint?.relative(to: base),
-                               thermal: reading.thermal, pressure: reading.pressure)
-        current = sample
-        live.append(sample)
-        if live.count > 120 { live.removeFirst(live.count - 120) }
+        if visible {
+            let base = liveOrigin ?? time
+            liveOrigin = base
+            let sample = LabSample(player: point.relative(to: base), ferrublox: ownPoint?.relative(to: base),
+                                   thermal: reading.thermal, pressure: reading.pressure)
+            current = sample
+            live.append(sample)
+            if live.count > 120 { live.removeFirst(live.count - 120) }
+        }
 
         guard phase == .recording else { return }
         guard recordedPID == process.pid, recordedStart == process.startUS else {

@@ -1,6 +1,12 @@
 import FerruPlatform
 import SwiftUI
 
+enum AppVersion {
+    static var alpha: String {
+        (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.3.1") + "-alpha"
+    }
+}
+
 enum AppTheme: String, CaseIterable {
     case system, light, dark
 
@@ -43,7 +49,7 @@ enum Panel: String, CaseIterable {
 
     var symbol: String {
         switch self {
-        case .general: return "switch.2"
+        case .general: return "house"
         case .performance: return "chart.xyaxis.line"
         case .fastFlags: return "slider.horizontal.3"
         case .appearance: return "circle.lefthalf.filled"

@@ -48,7 +48,7 @@ dependencies = [
 
 [[package]]
 name = "ferrublox-config"
-version = "0.3.0-alpha"
+version = "0.3.1-alpha"
 dependencies = [
  "libc",
  "serde",
@@ -58,11 +58,11 @@ dependencies = [
 
 [[package]]
 name = "ferrublox-core"
-version = "0.3.0-alpha"
+version = "0.3.1-alpha"
 
 [[package]]
 name = "ferrublox-ffi"
-version = "0.3.0-alpha"
+version = "0.3.1-alpha"
 dependencies = [
  "ferrublox-config",
  "ferrublox-core",
@@ -71,7 +71,7 @@ dependencies = [
 
 [[package]]
 name = "ferrublox-performance"
-version = "0.3.0-alpha"
+version = "0.3.1-alpha"
 dependencies = [
  "serde",
  "serde_json",

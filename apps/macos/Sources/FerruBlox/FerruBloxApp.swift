@@ -9,14 +9,13 @@ struct FerruBloxApp: App {
 
     var body: some Scene {
         Window("FerruBlox", id: "main") {
-            MainWindow(theme: $theme, language: $language)
+            FluentRoot { MainWindow(theme: $theme, language: $language) }
                 .environmentObject(state)
                 .environmentObject(launch)
                 .environment(\.locale, language.locale)
                 .preferredColorScheme(theme.scheme)
-                .tint(.orange)
         }
-        .defaultSize(width: 820, height: 550)
+        .defaultSize(width: 930, height: 560)
         .commands {
             CommandMenu(language.text("Navegación", "Navigation")) {
                 ForEach(Array(Panel.allCases.enumerated()), id: \.element) { index, panel in
@@ -33,12 +32,11 @@ struct FerruBloxApp: App {
         }
 
         Window(Text(verbatim: language.text("Lanzamiento de Roblox", "Roblox launch")), id: "launcher") {
-            LaunchWindow(language: language)
+            FluentRoot { LaunchWindow(language: language) }
                 .environmentObject(state)
                 .environmentObject(launch)
                 .environment(\.locale, language.locale)
                 .preferredColorScheme(theme.scheme)
-                .tint(.orange)
         }
         .windowResizability(.contentSize)
         .defaultPosition(.center)

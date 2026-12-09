@@ -13,6 +13,7 @@ let package = Package(
             linkerSettings: [.linkedLibrary("ferrublox_ffi")]
         ),
         .executableTarget(name: "FerruBlox", dependencies: ["FerruPlatform"]),
-        .testTarget(name: "FerruPlatformTests", dependencies: ["FerruPlatform"])
+        .testTarget(name: "FerruPlatformTests", dependencies: ["FerruPlatform"]),
+        .testTarget(name: "FerruBloxTests", dependencies: ["FerruBlox", "FerruPlatform"])
     ]
 )
