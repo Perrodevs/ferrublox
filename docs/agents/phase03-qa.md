@@ -1,0 +1,5 @@
+# QA independiente · Phase 03
+
+El agente de QA ejecutó la suite y realizó una comprobación física en una copia firmada para el ensayo. Confirmó la detección del Roblox Player ARM64 0.748.0.7481526, la grabación inicial en Crossroads y la captura de CPU, memoria y estado del sistema. Dejó una captura de la ventana y una sesión recuperable. Recogió lecturas independientes de `ps` durante la grabación y en reposo, y conservó el control de integridad inicial. La prueba de fuentes gráficas de Apple no entregó métricas numéricas atribuidas al cliente en la salida examinada.
+
+El agente principal completó las comprobaciones de historial, comparación, exportaciones y regresiones en la copia aislada final. Usó la sesión real ya grabada y una sesión simulada marcada como tal. Después de la indicación de no abrir juegos, las comprobaciones interactivas se limitaron a FerruBlox. El informe detalla qué ensayos quedaron pendientes y distingue las mediciones físicas de las pruebas con datos simulados. [Informe y mediciones](../QA-03.md)
