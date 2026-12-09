@@ -18,7 +18,7 @@ final class RobloxInspectorTests: XCTestCase {
         let report = RobloxInspector().inspect(candidates: [temporary.appendingPathComponent("absent.app")], isRunning: false)
         XCTAssertTrue(report.installations.isEmpty)
         XCTAssertFalse(report.isRunning)
-        XCTAssertEqual(report.engineVersion, "0.1.0-alpha")
+        XCTAssertEqual(report.engineVersion, "0.2.0-alpha")
     }
 
     func testUnrelatedBundleExcludedAndRunningStateIndependent() throws {

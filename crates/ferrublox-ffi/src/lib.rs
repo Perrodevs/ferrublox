@@ -36,6 +36,40 @@ pub unsafe extern "C" fn ferrublox_place_id(bytes: *const u8, len: usize) -> u64
     ferrublox_core::place_id::parse(input).map_or(0, |value| value.get() as u64)
 }
 
+/// Processes an immutable UTF-8 JSON request and returns owned NUL-terminated JSON.
+///
+/// # Safety
+/// For nonempty inputs of at most 16 MiB, a non-null pointer
+/// must reference at least `len` readable bytes in one allocation for this call.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ferrublox_config_request(bytes: *const u8, len: usize) -> *mut c_char {
+    let output = if len > ferrublox_config::REQUEST_LIMIT {
+        r#"{"ok":false,"error":{"code":"too_large","message":"Request exceeds the size limit."}}"#
+            .into()
+    } else if bytes.is_null() || len == 0 {
+        r#"{"ok":false,"error":{"code":"invalid_request","message":"Empty request."}}"#.into()
+    } else {
+        // SAFETY: The caller supplies an immutable allocation for the requested length.
+        let request = unsafe { slice::from_raw_parts(bytes, len) };
+        ferrublox_config::request(request)
+    };
+    std::ffi::CString::new(output)
+        .expect("serialized JSON escapes NUL bytes")
+        .into_raw()
+}
+
+/// Releases one response allocated by `ferrublox_config_request`. Null is accepted.
+///
+/// # Safety
+/// A non-null pointer must be the unmodified, still-owned result of one earlier
+/// request. It must never be used again after this call.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ferrublox_config_free(response: *mut c_char) {
+    if !response.is_null() {
+        // SAFETY: Caller transfers exclusive ownership of the original allocation.
+        drop(unsafe { std::ffi::CString::from_raw(response) });
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

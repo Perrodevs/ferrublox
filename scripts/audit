@@ -1,17 +1,42 @@
 #!/usr/bin/env python3
-"""Check the Phase 00 dependency inventory against the resolved graphs."""
+"""Verify the dependency inventory and optionally check exact versions against OSV."""
 import json
 import pathlib
 import subprocess
+import sys
+import tomllib
+import urllib.request
 
 root = pathlib.Path(__file__).resolve().parent.parent
+reviewed = json.loads((root / "docs/DEPENDENCIES.json").read_text())
+lock = tomllib.loads((root / "Cargo.lock").read_text())
+keys = ("name", "version", "source", "checksum")
+locked = [{key: item.get(key) for key in keys} for item in lock["package"] if "source" in item]
+if locked != [{key: item[key] for key in keys} for item in reviewed]:
+    raise SystemExit("Cargo.lock differs from the reviewed dependency inventory.")
+
 def graph(*args):
     return json.loads(subprocess.check_output(args, cwd=root))
 
 rust = graph("cargo", "metadata", "--locked", "--format-version", "1", "--offline")
-members = set(rust["workspace_members"])
-external = [p["name"] for p in rust["packages"] if p["id"] not in members or p["source"]]
+resolved = {(p["name"], p["version"], p["source"], p["license"]) for p in rust["packages"] if p["source"]}
+expected = {(p["name"], p["version"], p["source"], p["license"]) for p in reviewed}
 swift = graph("swift", "package", "--package-path", "apps/macos", "dump-package")
-if external or swift["dependencies"]:
+if resolved != expected or swift["dependencies"]:
     raise SystemExit("New dependency: review source, license and advisories before accepting it.")
-print("Verified dependency inventory: workspace Rust crates and system SDKs only.")
+print(f"Verified exact versions, sources, checksums and licenses for {len(reviewed)} crates.")
+
+if sys.argv[1:] == ["--advisories"]:
+    query = {"queries": [{"version": dep["version"], "package": {"name": dep["name"], "ecosystem": "crates.io"}}
+                         for dep in reviewed]}
+    request = urllib.request.Request("https://api.osv.dev/v1/querybatch", json.dumps(query).encode(),
+                                     {"Content-Type": "application/json"})
+    with urllib.request.urlopen(request, timeout=20) as response:
+        results = json.load(response)["results"]
+    if len(results) != len(reviewed):
+        raise SystemExit("OSV returned an incomplete result.")
+    reported = [(p["name"], p["version"], [v["id"] for v in result["vulns"]])
+                for p, result in zip(reviewed, results) if result.get("vulns")]
+    if reported:
+        raise SystemExit(f"Recorded advisories: {reported}")
+    print("OSV reported no advisories for the reviewed versions.")

@@ -31,6 +31,12 @@ uint32_t ferrublox_architectures(const uint8_t *bytes, size_t len);
  * outside that range always returns zero without reading the buffer. */
 uint64_t ferrublox_place_id(const uint8_t *bytes, size_t len);
 
+/* Pass an immutable UTF-8 JSON request with at most 16 MiB. The input is
+ * borrowed for this call. Returns an owned, NUL-terminated JSON response.
+ * Call ferrublox_config_free exactly once for every non-null result. */
+char *ferrublox_config_request(const uint8_t *bytes, size_t len);
+void ferrublox_config_free(char *response);
+
 #ifdef __cplusplus
 }
 #endif

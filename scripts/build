@@ -1,5 +1,15 @@
 #!/bin/bash
 source "$(dirname "$0")/env.sh"
+# Rust records panic locations from dependency source paths even after stripping symbols.
+# Encoded flags preserve project paths containing spaces.
+rust_flags="${CARGO_ENCODED_RUSTFLAGS:-}"
+if [[ -z "$rust_flags" && -n "${RUSTFLAGS:-}" ]]; then
+  read -r -a inherited_flags <<< "$RUSTFLAGS"
+  rust_flags="$(printf '%s\037' "${inherited_flags[@]}")"
+elif [[ -n "$rust_flags" ]]; then
+  rust_flags+=$'\037'
+fi
+export CARGO_ENCODED_RUSTFLAGS="$rust_flags--remap-path-prefix=$root=/FerruBlox"$'\037'"--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/Cargo"
 cargo build --locked --release -p ferrublox-ffi
 swift_args+=(-c release -Xlinker "-L$root/target/release")
 swift build "${swift_args[@]}" --product FerruBlox
@@ -13,6 +23,7 @@ install -m 755 "$bin" "$app/Contents/MacOS/FerruBlox"
 # Drop local object-file references from the Mach-O debug symbol table before signing.
 xcrun strip -S -x "$app/Contents/MacOS/FerruBlox"
 install -m 644 apps/macos/Info.plist "$app/Contents/Info.plist"
+install -m 644 docs/CRATES_LICENSES.txt "$app/Contents/Resources/THIRD-PARTY-NOTICES.txt"
 "$root/scripts/icon" "$stage/Pliegue.iconset" "$app/Contents/Resources/FerruBlox.icns"
 test "$(lipo -archs "$app/Contents/MacOS/FerruBlox")" = arm64
 codesign --force --sign - "$app"
