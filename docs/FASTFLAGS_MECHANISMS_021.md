@@ -29,6 +29,10 @@ Se comprobó por `lstat` la existencia del directorio de configuración y del ar
 
 Apple documenta el alcance del sello moderno y la finalidad de las ubicaciones de código anidado. Poder crear un archivo según los permisos POSIX no demuestra que el cambio conserve la integridad del paquete. [Apple TN2206](https://developer.apple.com/library/archive/technotes/tn2206/) · [Apple TN3126](https://developer.apple.com/documentation/technotes/tn3126-inside-code-signing-hashes) · [AppleBlox, destino implementado](https://github.com/AppleBlox/appleblox/blob/980ea714ddb8908ed8b390411f89c01d1bca20f6/frontend/src/windows/main/ts/roblox/fflags.ts#L215)
 
+## Control de firma en un bundle de prueba
+
+Para comprobar el comportamiento del verificador, construí una app temporal mínima y la firmé localmente. La verificación estricta pasó. Añadí un JSON vacío en un directorio `ClientSettings` junto al ejecutable de esa app de prueba y la verificación devolvió `a sealed resource is missing or invalid`. Al retirar el recurso de prueba, la verificación volvió a pasar. El ensayo demuestra la reacción del sello de macOS en un fixture propio. La verificación por separado de Roblox acredita la integridad del Player instalado.
+
 ## Alcance de la documentación de Roblox
 
 La nota 737 anuncia la persistencia de overrides en el directorio de datos de **Studio**. En septiembre de 2026 el equipo describió la migración del resto de los productos como objetivo posterior. En el mismo hilo se discute la coexistencia de Studio y Client en una carpeta compartida, dentro de una consulta sobre Windows. No se identifica el directorio del Player para Apple Silicon ni las versiones que lo leerían. [Nota 737](https://create.roblox.com/docs/release-notes/release-notes-737) · [Discusión del equipo](https://devforum.roblox.com/t/studio-changed-its-fast-flag-look-up-to-legacy/4847844)

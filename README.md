@@ -24,7 +24,8 @@ En una Mac Apple Silicon con Xcode, Python 3.11+ y Rust 1.89+ con Cargo, ejecuta
 - [Entorno y compatibilidad](docs/COMPATIBILITY.md)
 - [Investigación e inventario de upstreams](docs/RESEARCH-01.md)
 - [Identidad e interfaz](docs/DESIGN.md)
-- [Pruebas y mediciones](docs/QA-02.md)
+- [Pruebas de 0.2.1](docs/QA-021.md)
+- [Pruebas y mediciones de 0.2.0](docs/QA-02.md)
 - [Portabilidad futura](docs/PORTING_WINDOWS.md)
 - [Roadmap](ROADMAP.md)
 
