@@ -37,6 +37,11 @@ uint64_t ferrublox_place_id(const uint8_t *bytes, size_t len);
 char *ferrublox_config_request(const uint8_t *bytes, size_t len);
 void ferrublox_config_free(char *response);
 
+/* Portable process metrics. Borrowed UTF-8 request up to 4 MiB. Returns
+ * owned JSON, released exactly once with ferrublox_performance_free. */
+char *ferrublox_performance_request(const uint8_t *bytes, size_t len);
+void ferrublox_performance_free(char *response);
+
 #ifdef __cplusplus
 }
 #endif

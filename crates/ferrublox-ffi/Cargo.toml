@@ -12,3 +12,4 @@ crate-type = ["staticlib"]
 [dependencies]
 ferrublox-core = { path = "../ferrublox-core" }
 ferrublox-config = { path = "../ferrublox-config" }
+ferrublox-performance = { path = "../ferrublox-performance" }

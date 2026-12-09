@@ -2,7 +2,7 @@
 source "$(dirname "$0")/env.sh"
 ./scripts/build
 mkdir -p dist
-stem=FerruBlox-0.2.1-alpha-arm64
+stem=FerruBlox-0.3.0-alpha-arm64
 stage="$(mktemp -d "$root/dist/.package.XXXXXX")"
 trap 'rm -rf "$stage"' EXIT
 

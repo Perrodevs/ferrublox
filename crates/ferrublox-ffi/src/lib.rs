@@ -43,7 +43,45 @@ pub unsafe extern "C" fn ferrublox_place_id(bytes: *const u8, len: usize) -> u64
 /// must reference at least `len` readable bytes in one allocation for this call.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn ferrublox_config_request(bytes: *const u8, len: usize) -> *mut c_char {
-    let output = if len > ferrublox_config::REQUEST_LIMIT {
+    // SAFETY: The same pointer and length requirements apply to this request.
+    unsafe {
+        json_request(
+            bytes,
+            len,
+            ferrublox_config::REQUEST_LIMIT,
+            ferrublox_config::request,
+        )
+    }
+}
+
+/// Converts verified OS counters or session samples to a JSON response.
+///
+/// # Safety
+/// Non-null inputs of length 1 through 4 MiB must be readable, immutable
+/// buffers for this call. Release the result with `ferrublox_performance_free`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ferrublox_performance_request(
+    bytes: *const u8,
+    len: usize,
+) -> *mut c_char {
+    // SAFETY: The same pointer and length requirements apply to this request.
+    unsafe {
+        json_request(
+            bytes,
+            len,
+            ferrublox_performance::REQUEST_LIMIT,
+            ferrublox_performance::request,
+        )
+    }
+}
+
+unsafe fn json_request(
+    bytes: *const u8,
+    len: usize,
+    limit: usize,
+    run: fn(&[u8]) -> String,
+) -> *mut c_char {
+    let output = if len > limit {
         r#"{"ok":false,"error":{"code":"too_large","message":"Request exceeds the size limit."}}"#
             .into()
     } else if bytes.is_null() || len == 0 {
@@ -51,7 +89,7 @@ pub unsafe extern "C" fn ferrublox_config_request(bytes: *const u8, len: usize) 
     } else {
         // SAFETY: The caller supplies an immutable allocation for the requested length.
         let request = unsafe { slice::from_raw_parts(bytes, len) };
-        ferrublox_config::request(request)
+        run(request)
     };
     std::ffi::CString::new(output)
         .expect("serialized JSON escapes NUL bytes")
@@ -70,10 +108,42 @@ pub unsafe extern "C" fn ferrublox_config_free(response: *mut c_char) {
         drop(unsafe { std::ffi::CString::from_raw(response) });
     }
 }
+/// Releases one still-owned response from `ferrublox_performance_request`.
+///
+/// # Safety
+/// A non-null pointer must be the unmodified result of that request and must
+/// never be accessed after this call. Null is accepted.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ferrublox_performance_free(response: *mut c_char) {
+    // SAFETY: Both request functions return identical CString allocations.
+    unsafe { ferrublox_config_free(response) }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::{ffi::CStr, ptr};
+
+    #[test]
+    fn performance_abi_allocates_json_and_accepts_a_null_free() {
+        let input = br#"{"op":"summary","points":[]}"#;
+        // SAFETY: Input is an immutable static slice. Each returned pointer is
+        // read while owned and freed once with the designated function.
+        unsafe {
+            let ptr = ferrublox_performance_request(input.as_ptr(), input.len());
+            assert!(
+                CStr::from_ptr(ptr)
+                    .to_str()
+                    .unwrap()
+                    .contains("\"count\":0")
+            );
+            ferrublox_performance_free(ptr);
+            let ptr = ferrublox_performance_request(std::ptr::null(), usize::MAX);
+            assert!(CStr::from_ptr(ptr).to_str().unwrap().contains("too_large"));
+            ferrublox_performance_free(ptr);
+            ferrublox_performance_free(std::ptr::null_mut());
+        }
+    }
 
     #[test]
     fn place_id_abi_uses_zero_for_invalid_input() {
