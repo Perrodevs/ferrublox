@@ -39,3 +39,11 @@ Reutiliza el crate `ferrublox-customization` y el documento portátil de esquema
 La app macOS usa AppKit para selección de archivos, ImageIO para confirmar la decodificación PNG y multimedia nativa para WAV. El adaptador Windows deberá ofrecer esas comprobaciones con API propias y validar el directorio privado de Windows, ACL, puntos de reanálisis, bloqueo y reemplazo del índice en NTFS. Las pruebas Rust de perfiles, formatos y metadatos sirven como contrato compartido. Añade pruebas del almacenamiento Windows cuando exista ese adaptador.
 
 La activación actual controla la apariencia de FerruBlox. Los recursos del jugador conservados en un perfil son datos locales. La entrega a un cliente Windows requerirá su propia evidencia de compatibilidad e integridad.
+
+## Biblioteca, actividad e integraciones
+
+El crate `ferrublox-library` provee el parser de ID, favoritos, colecciones y las invariantes de historial. La FFI `ferrublox_library_request` recibe JSON UTF-8 y devuelve un resultado tipado que se libera con `ferrublox_library_free`. El esquema 1 usa IDs numéricos de hasta 63 bits, fecha en milisegundos Unix y UUID locales. Conserva los límites y valida el almacenamiento protegido, los puntos de reanálisis, el bloqueo y el reemplazo atómico de NTFS antes de adaptar la raíz. No reutilices ubicaciones de Roblox para el índice.
+
+Mantén las señales separadas. Una solicitud proporciona destino e instante. La verificación del proceso confirma su identidad y permite asociar una grabación si coincide PID y fecha de creación. Para mostrar una experiencia activa se requiere una fuente adicional compatible y consentimiento cuando corresponda. Mantén fuera de la FFI cualquier token, dato de cuenta, ID de instancia privada o URL de servidor.
+
+El adaptador macOS contiene el transporte público, la decodificación de imágenes, la caché local, la detección de procesos, los sockets Unix de Discord, la barra de menús y las notificaciones de Apple. Los contratos de consulta y estados son reutilizables. Implementa transportes, permisos, superficie de acceso rápido y notificaciones del sistema de destino solo al iniciar el port. La documentación del proveedor distingue los sockets Unix de las tuberías de Windows. [Contrato y límites](INTEGRATIONS.md) · [Evidencia y fuentes](INTEGRATIONS_RESEARCH.md)

@@ -1,5 +1,9 @@
 # Historial
 
+## 0.5.0 Alpha · 2026-12-09
+
+Biblioteca local de experiencias con fichas públicas, favoritos, colecciones y actividad optativa con vínculos a Rendimiento. Integraciones añade el menú de macOS, avisos locales y Rich Presence por IPC de Discord con identidad propia y visibilidad configurable. El Player verificado permite presencia genérica. Discord en vivo y la confirmación de experiencia siguen pendientes de evidencia.
+
 ## 0.4.0 Alpha · 2026-12-09
 
 Personalización incorpora cinco estilos del lanzador, ajustes de apariencia, una biblioteca de PNG/WAV y perfiles portátiles con respaldos. La vista previa reproduce estados simulados sin iniciar el Player. Las personalizaciones de recursos permanecen en el almacén propio.

@@ -4,7 +4,11 @@
 
 FerruBlox abre el Roblox Player oficial en Apple Silicon y permite enviarle una experiencia mediante su Place ID. Verifica la firma, la versión y el proceso del cliente. En General, pulsa **Abrir Roblox** o escribe el ID numérico y elige **Abrir experiencia**. Diagnóstico muestra el resultado y permite copiar un informe anonimizado. El tema y el idioma se guardan en las preferencias de FerruBlox.
 
-**0.4.0 Alpha · Día 09 / 30 · poshoDEV**
+**0.5.0 Alpha · Día 09 / 30 · poshoDEV**
+
+## Biblioteca e integraciones
+
+Guarda experiencias públicas en favoritos y colecciones por Place ID o enlace de Roblox. Puedes habilitar un historial local que vincula solicitudes con grabaciones de Rendimiento cuando ambas se refieren a la misma instancia del Player. Discord Rich Presence, la barra de menús y las notificaciones son opcionales. [Uso y compatibilidad](docs/INTEGRATIONS.md) · [Investigación](docs/INTEGRATIONS_RESEARCH.md)
 
 ## Rendimiento
 
@@ -32,6 +36,7 @@ En una Mac Apple Silicon con Xcode, Python 3.11+ y Rust 1.89+ con Cargo, ejecuta
 - [Entorno y compatibilidad](docs/COMPATIBILITY.md)
 - [Investigación e inventario de upstreams](docs/RESEARCH-01.md)
 - [Identidad e interfaz](docs/DESIGN.md)
+- [QA de 0.5.0](docs/QA_05.md) · [Memoria y arranque de 0.5.0](docs/PERFORMANCE_05.md)
 - [QA de 0.4.0](docs/QA-04.md) · [Rendimiento de 0.4.0](docs/PERFORMANCE_04.md)
 - [QA de 0.3.1](docs/QA-031.md) · [Memoria y arranque](docs/PERFORMANCE_031.md)
 - [Pruebas y mediciones de 0.3.0](docs/QA-03.md)
