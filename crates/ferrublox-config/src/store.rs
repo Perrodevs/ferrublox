@@ -134,13 +134,13 @@ impl Drop for TempFile {
     }
 }
 
-fn stage(dir: &Path, content: &str) -> Result<TempFile> {
+fn stage(dir: &Path, content: &[u8]) -> Result<TempFile> {
     loop {
         let path = dir.join(format!(".pending-{}", unique()));
         match options().create_new(true).write(true).open(&path) {
             Ok(mut file) => {
                 let temp = TempFile(path);
-                file.write_all(content.as_bytes())?;
+                file.write_all(content)?;
                 file.sync_all()?;
                 return Ok(temp);
             }
@@ -164,8 +164,15 @@ pub struct Store {
 }
 impl Store {
     pub fn open(path: &Path) -> Result<Self> {
+        Self::open_area(path, "Config")
+    }
+
+    fn open_area(path: &Path, area: &str) -> Result<Self> {
         if !path.is_absolute()
-            || !path.ends_with("dev.posho.FerruBlox/Config")
+            || path.file_name().is_none_or(|name| name != area)
+            || path
+                .parent()
+                .is_none_or(|parent| !parent.ends_with("dev.posho.FerruBlox"))
             || path
                 .components()
                 .any(|part| matches!(part, Component::ParentDir))
@@ -188,7 +195,7 @@ impl Store {
         }
         let app = support.join("dev.posho.FerruBlox");
         private_directory(&app)?;
-        let root = app.join("Config");
+        let root = app.join(area);
         private_directory(&root)?;
         let lock_path = root.join(".lock");
         check_file(&lock_path)?;
@@ -255,7 +262,7 @@ impl Store {
             ));
         }
         let dir = self.backup_dir()?;
-        let temp = stage(&dir, &state.json)?;
+        let temp = stage(&dir, state.json.as_bytes())?;
         loop {
             let ms = SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -308,7 +315,7 @@ impl Store {
         if current.exists && current.json == json {
             return Ok(current);
         }
-        let temp = stage(&self.root, json)?;
+        let temp = stage(&self.root, json.as_bytes())?;
         if current.exists {
             self.snapshot(&current)?;
         }
@@ -333,5 +340,84 @@ impl Store {
         }
         Document::parse(&json).map_err(|_| corrupt())?;
         self.save(&json, expected)
+    }
+}
+
+/// Locked, app-owned flat storage for customization documents and resource data.
+pub struct CustomizationDirectory(Store);
+
+impl CustomizationDirectory {
+    pub fn open(path: &Path) -> Result<Self> {
+        Store::open_area(path, "Customization").map(Self)
+    }
+
+    fn path(&self, file: &str) -> Result<PathBuf> {
+        // The engine generates these flat file names. Reject separators from
+        // both platforms so a future adapter cannot turn an ID into a path.
+        if file.is_empty()
+            || file.len() > 128
+            || file.starts_with('.')
+            || !file
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || b".-_".contains(&byte))
+        {
+            return Err(Error::unsafe_path());
+        }
+        Ok(self.0.root.join(file))
+    }
+
+    pub fn read(&self, file: &str, limit: usize) -> Result<Option<Vec<u8>>> {
+        let path = self.path(file)?;
+        check_file(&path)?;
+        let file = match options().open(path) {
+            Ok(file) => file,
+            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(error.into()),
+        };
+        let metadata = file.metadata()?;
+        if !metadata.is_file() {
+            return Err(Error::unsafe_path());
+        }
+        if metadata.len() > limit as u64 {
+            return Err(Error::size());
+        }
+        let mut bytes = Vec::with_capacity(metadata.len() as usize);
+        file.take(limit as u64 + 1).read_to_end(&mut bytes)?;
+        if bytes.len() > limit {
+            return Err(Error::size());
+        }
+        Ok(Some(bytes))
+    }
+
+    pub fn write(&self, file: &str, bytes: &[u8]) -> Result<()> {
+        let target = self.path(file)?;
+        check_file(&target)?;
+        let temp = stage(&self.0.root, bytes)?;
+        fs::rename(&temp.0, target)?;
+        sync_directory(&self.0.root)
+    }
+
+    pub fn remove(&self, file: &str) -> Result<()> {
+        let target = self.path(file)?;
+        check_file(&target)?;
+        match fs::remove_file(target) {
+            Ok(()) => sync_directory(&self.0.root),
+            Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(error.into()),
+        }
+    }
+
+    pub fn files(&self) -> Result<Vec<String>> {
+        let mut names = Vec::new();
+        for entry in fs::read_dir(&self.0.root)? {
+            let entry = entry?;
+            if !entry.file_type()?.is_file() {
+                continue;
+            }
+            if let Ok(name) = entry.file_name().into_string() {
+                names.push(name);
+            }
+        }
+        Ok(names)
     }
 }

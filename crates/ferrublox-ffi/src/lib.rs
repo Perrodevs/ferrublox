@@ -75,6 +75,27 @@ pub unsafe extern "C" fn ferrublox_performance_request(
     }
 }
 
+/// Processes a local customization request, borrowing input up to 20 MiB.
+///
+/// # Safety
+/// Non-null inputs of length 1 through 20 MiB must be readable, immutable
+/// buffers for this call. Release the result with `ferrublox_customization_free`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ferrublox_customization_request(
+    bytes: *const u8,
+    len: usize,
+) -> *mut c_char {
+    // SAFETY: The same pointer and length requirements apply to this request.
+    unsafe {
+        json_request(
+            bytes,
+            len,
+            ferrublox_customization::REQUEST_LIMIT,
+            ferrublox_customization::request,
+        )
+    }
+}
+
 unsafe fn json_request(
     bytes: *const u8,
     len: usize,
@@ -115,6 +136,17 @@ pub unsafe extern "C" fn ferrublox_config_free(response: *mut c_char) {
 /// never be accessed after this call. Null is accepted.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn ferrublox_performance_free(response: *mut c_char) {
+    // SAFETY: Both request functions return identical CString allocations.
+    unsafe { ferrublox_config_free(response) }
+}
+
+/// Releases a response from `ferrublox_customization_request`.
+///
+/// # Safety
+/// A non-null pointer must be the unmodified, still-owned result of that
+/// request. It must never be accessed again. Null is accepted.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ferrublox_customization_free(response: *mut c_char) {
     // SAFETY: Both request functions return identical CString allocations.
     unsafe { ferrublox_config_free(response) }
 }

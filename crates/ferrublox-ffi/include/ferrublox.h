@@ -42,6 +42,11 @@ void ferrublox_config_free(char *response);
 char *ferrublox_performance_request(const uint8_t *bytes, size_t len);
 void ferrublox_performance_free(char *response);
 
+/* Local customization and portable profiles. Borrowed immutable UTF-8 JSON
+ * request up to 20 MiB. Release owned JSON with ferrublox_customization_free. */
+char *ferrublox_customization_request(const uint8_t *bytes, size_t len);
+void ferrublox_customization_free(char *response);
+
 #ifdef __cplusplus
 }
 #endif

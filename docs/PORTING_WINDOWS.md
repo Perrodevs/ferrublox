@@ -31,3 +31,11 @@ La primera versión comparte el núcleo y documenta contratos de comportamiento.
 El crate `ferrublox-performance` recibe contadores acumulados en nanosegundos, RSS y memoria privada opcional en bytes, reloj monotónico e identidad de la instancia. Conviértelas desde las unidades de la API de Windows antes de invocar `sample`. Evita encadenar CPU entre procesos con el mismo PID y diferente tiempo de creación.
 
 `summary` y `compare` reciben las series sin PID y calculan estadísticas y deltas. Si falta una lectura, conserva el opcional. El protocolo fija 100 % de CPU por núcleo. Define fuentes de presión y térmica de Windows de manera independiente y registra ausencias con claridad. Repite la validación contra una herramienta del sistema antes de habilitar métricas por proceso. La [metodología](PERFORMANCE_LAB.md) contiene las definiciones y los límites de comparación.
+
+## Motor de personalización
+
+Reutiliza el crate `ferrublox-customization` y el documento portátil de esquema 1. El JSON conserva las mismas claves de apariencia, texto del borrador FastFlags y referencias de recursos por contenido. [Formato y límites](CUSTOMIZATION.md)
+
+La app macOS usa AppKit para selección de archivos, ImageIO para confirmar la decodificación PNG y multimedia nativa para WAV. El adaptador Windows deberá ofrecer esas comprobaciones con API propias y validar el directorio privado de Windows, ACL, puntos de reanálisis, bloqueo y reemplazo del índice en NTFS. Las pruebas Rust de perfiles, formatos y metadatos sirven como contrato compartido. Añade pruebas del almacenamiento Windows cuando exista ese adaptador.
+
+La activación actual controla la apariencia de FerruBlox. Los recursos del jugador conservados en un perfil son datos locales. La entrega a un cliente Windows requerirá su propia evidencia de compatibilidad e integridad.

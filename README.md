@@ -4,7 +4,7 @@
 
 FerruBlox abre el Roblox Player oficial en Apple Silicon y permite enviarle una experiencia mediante su Place ID. Verifica la firma, la versión y el proceso del cliente. En General, pulsa **Abrir Roblox** o escribe el ID numérico y elige **Abrir experiencia**. Diagnóstico muestra el resultado y permite copiar un informe anonimizado. El tema y el idioma se guardan en las preferencias de FerruBlox.
 
-**0.3.1 Alpha · Día 09 / 30 · poshoDEV**
+**0.4.0 Alpha · Día 09 / 30 · poshoDEV**
 
 ## Rendimiento
 
@@ -19,6 +19,10 @@ Prepara borradores, importa y exporta JSON, revisa cambios y restaura respaldos 
 - [Investigación por función y revisión](docs/FASTFLAGS_RESEARCH.md)
 - [Conclusiones de Phase 02.1](docs/COMPATIBILITY_021.md)
 - [Alternativas de rendimiento](docs/PERFORMANCE_RESEARCH_021.md)
+
+## Personalización
+
+Cinco temas del lanzador, perfiles portátiles y una biblioteca local para previsualizar cursores PNG, imágenes y sonidos WAV. La activación de perfiles cambia la apariencia de FerruBlox. [Motor y formatos](docs/CUSTOMIZATION.md) · [Investigación y compatibilidad](docs/CUSTOMIZATION_RESEARCH.md)
 
 ## Desarrollo
 

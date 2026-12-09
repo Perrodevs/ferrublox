@@ -6,6 +6,13 @@ public enum ConfigurationFiles {
     public enum Failure: Error { case invalidDocument, tooLarge, protectedDestination, existingFile, writeFailed }
 
     public static func read(from url: URL) throws -> String {
+        let data = try readBytes(from: url, limit: ConfigurationEngine.maxDocumentBytes)
+        guard let json = String(data: data, encoding: .utf8) else { throw Failure.invalidDocument }
+        return json
+    }
+
+    static func readBytes(from url: URL, limit: Int) throws -> Data {
+        guard url.isFileURL else { throw Failure.invalidDocument }
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
 
@@ -17,12 +24,10 @@ public enum ConfigurationFiles {
         guard fstat(fd, &attributes) == 0, attributes.st_mode & S_IFMT == S_IFREG else {
             throw Failure.invalidDocument
         }
-        let limit = ConfigurationEngine.maxDocumentBytes
         guard attributes.st_size <= limit else { throw Failure.tooLarge }
         let data = try file.read(upToCount: limit + 1) ?? Data()
         guard data.count <= limit else { throw Failure.tooLarge }
-        guard let json = String(data: data, encoding: .utf8) else { throw Failure.invalidDocument }
-        return json
+        return data
     }
 
     public static func write(_ json: String, to url: URL) throws {
@@ -33,13 +38,13 @@ public enum ConfigurationFiles {
         try write(bytes, to: url, extensions: ["json", "csv"], byteLimit: PerformanceArchive.byteLimit)
     }
 
-    private static func write(_ bytes: Data, to url: URL, extensions: Set<String>, byteLimit: Int) throws {
+    static func write(_ bytes: Data, to url: URL, extensions: Set<String>, byteLimit: Int) throws {
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
 
         let parent = url.deletingLastPathComponent().standardizedFileURL.resolvingSymlinksInPath()
         let name = url.lastPathComponent
-        guard extensions.contains(url.pathExtension.lowercased()),
+        guard url.isFileURL, extensions.contains(url.pathExtension.lowercased()),
               ![".", ".."].contains(name),
               !parent.pathComponents.contains(where: isProtected) else {
             throw Failure.protectedDestination

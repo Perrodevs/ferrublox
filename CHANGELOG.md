@@ -1,5 +1,9 @@
 # Historial
 
+## 0.4.0 Alpha · 2026-12-09
+
+Personalización incorpora cinco estilos del lanzador, ajustes de apariencia, una biblioteca de PNG/WAV y perfiles portátiles con respaldos. La vista previa reproduce estados simulados sin iniciar el Player. Las personalizaciones de recursos permanecen en el almacén propio.
+
 ## 0.3.1 Alpha · 2026-12-09
 
 FerruBlox Fluent lleva el Inspector de grafito o claro cálido a las seis secciones, la ventana de lanzamiento y los diálogos. Agrupa la navegación, destaca la acción de abrir el cliente e incorpora estados de interacción y transiciones breves. Rendimiento carga las sesiones sólo al consultar el historial o la comparación y libera sus series al volver a otra vista.

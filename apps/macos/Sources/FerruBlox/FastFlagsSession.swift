@@ -17,8 +17,12 @@ final class FastFlagsSession: ObservableObject {
 
     var hasPendingEdits: Bool { document != (draft?.json ?? "{}") }
     var pendingJSON: String? { hasPendingEdits ? document : nil }
-    private let engine = ConfigurationEngine.local
+    private let engine: ConfigurationEngine
+
+    init(engine: ConfigurationEngine = .local) { self.engine = engine }
+
     private var opened = false
+    private var profileDraftStaged = false
 
     private func perform(_ action: @escaping @MainActor () async throws -> Void) {
         guard !busy else { return }
@@ -55,7 +59,7 @@ final class FastFlagsSession: ObservableObject {
             if self.catalog == nil {
                 self.catalog = try await Task.detached { try engine.catalog() }.value
             }
-            let pending = self.hasPendingEdits
+            let pending = self.hasPendingEdits || self.profileDraftStaged
             self.canWrite = false
             let new = try await Task.detached { try engine.state() }.value
             if !pending { self.document = new.json }
@@ -68,6 +72,7 @@ final class FastFlagsSession: ObservableObject {
                 self.needsReview = false
             }
             self.draft = new
+            self.profileDraftStaged = false
             self.changes = nil
             self.canWrite = true
             onRevision(new.revision)
@@ -129,6 +134,16 @@ final class FastFlagsSession: ObservableObject {
             self.document = try await Task.detached { try engine.parse(ConfigurationFiles.read(from: url)) }.value
             self.feedback = "imported"
         }
+    }
+
+    /// A selected profile's draft enters the existing editor. It stays pending until Save.
+    func stageProfileDraft(_ json: String) -> Bool {
+        guard !busy else { return false }
+        document = json
+        profileDraftStaged = draft == nil
+        needsReview = false
+        feedback = "imported"
+        return true
     }
 
     func exportFile(_ url: URL) {

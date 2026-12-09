@@ -9,7 +9,7 @@ struct FluentSidebar: View {
     private var groups: [(String, [Panel])] {
         [
             (language.text("Inicio", "Home"), [.general, .performance]),
-            (language.text("Configuración", "Settings"), [.fastFlags, .appearance]),
+            (language.text("Configuración", "Settings"), [.fastFlags, .customization, .appearance]),
             (language.text("Herramientas", "Tools"), [.diagnostics]),
             ("FerruBlox", [.about])
         ]
@@ -39,7 +39,7 @@ struct FluentSidebar: View {
     }
 
     private var destinations: some View {
-        VStack(alignment: .leading, spacing: 15) {
+        VStack(alignment: .leading, spacing: ink.compact ? 11 : 15) {
             FluentBrand()
                 .padding(.leading, 5)
                 .padding(.bottom, 4)
@@ -80,7 +80,7 @@ struct FluentSidebar: View {
                     .font(.system(size: 13, weight: selected ? .semibold : .medium))
                 Spacer(minLength: 0)
             }
-            .frame(minHeight: 33)
+            .frame(minHeight: ink.compact ? 29 : 33)
         }
         .fluentButton(.navigation(selected: selected))
         .overlay(alignment: .leading) {

@@ -1,9 +1,12 @@
 import AppKit
+import FerruPlatform
 import SwiftUI
 
 struct FluentPalette {
     let dark: Bool
     let increasedContrast: Bool
+    var appearance = CustomizationEngine.Appearance()
+    var compact: Bool { appearance.density == .compact }
 
     var canvas: Color { color(0x121419, 0xf5f2ee) }
     var sidebar: Color { color(0x191b20, 0xeae5df) }
@@ -14,14 +17,34 @@ struct FluentPalette {
     var border: Color {
         increasedContrast ? color(0x777983, 0x8f8176) : color(0x41434d, 0xcec5bb)
     }
-    var accent: Color { color(0xffa470, 0x943711) }
-    var selection: Color { color(0x3f2e29, 0xf5daca) }
-    var primary: Color { color(0xff9961, 0x9e3c17) }
-    var onPrimary: Color { color(0x281303, 0xffffff) }
+    var accent: Color {
+        switch appearance.accent {
+        case .orange: return color(0xffa470, 0x943711)
+        case .blue: return color(0xa5c9ff, 0x255997)
+        case .teal: return color(0x87dfcd, 0x196552)
+        case .violet: return color(0xd9bbff, 0x663c92)
+        }
+    }
+    var selection: Color {
+        switch appearance.accent {
+        case .orange: return color(0x3f2e29, 0xf5daca)
+        case .blue: return color(0x26374c, 0xd9e8fa)
+        case .teal: return color(0x233d39, 0xd5eee6)
+        case .violet: return color(0x392e49, 0xeadcf8)
+        }
+    }
+    var primary: Color {
+        appearance.accent == .orange ? color(0xff9961, 0x9e3c17) : accent
+    }
+    var onPrimary: Color {
+        appearance.accent == .orange ? color(0x281303, 0xffffff) : color(0x13151a, 0xffffff)
+    }
     var positive: Color { color(0xa3d8b2, 0x296141) }
     var warning: Color { color(0xffbd78, 0x8a3e13) }
     var error: Color { color(0xffaaa1, 0x97332b) }
-    var comparison: Color { color(0x99c6ff, 0x255b9c) }
+    var comparison: Color {
+        appearance.accent == .blue ? color(0xffa470, 0x943711) : color(0x99c6ff, 0x255b9c)
+    }
 
     private func color(_ darkValue: UInt32, _ lightValue: UInt32) -> Color {
         let value = dark ? darkValue : lightValue
@@ -52,10 +75,11 @@ enum FluentLayout {
 struct FluentRoot<Content: View>: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
+    var appearance = CustomizationEngine.Appearance()
     @ViewBuilder let content: Content
 
     var body: some View {
-        let palette = FluentPalette(dark: scheme == .dark, increasedContrast: contrast == .increased)
+        let palette = FluentPalette(dark: scheme == .dark, increasedContrast: contrast == .increased, appearance: appearance)
         content
             .font(.system(size: 13))
             .foregroundStyle(palette.text)
@@ -126,7 +150,7 @@ private struct FluentButtonSurface: View {
             .font(.system(size: 12, weight: .semibold))
             .foregroundStyle(foreground)
             .padding(.horizontal, 10)
-            .frame(minHeight: 30)
+            .frame(minHeight: ink.compact ? 26 : 30)
             .background {
                 shape.fill(fill)
                     .overlay {
@@ -145,7 +169,7 @@ private struct FluentButtonSurface: View {
             .contentShape(shape)
             .opacity(enabled ? 1 : 0.49)
             .onHover { hovered = $0 }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.10), value: hovered)
+            .animation(reduceMotion || ink.appearance.reduce_motion ? nil : .easeOut(duration: 0.10), value: hovered)
     }
 }
 
@@ -164,10 +188,11 @@ extension View {
 
 struct FluentPage<Content: View>: View {
     @ViewBuilder let content: Content
+    @Environment(\.fluent) private var ink
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: FluentLayout.gap) {
+            LazyVStack(alignment: .leading, spacing: ink.compact ? 8 : FluentLayout.gap) {
                 content
             }
             .padding(.horizontal, FluentLayout.inset)
@@ -208,12 +233,12 @@ struct FluentCard<Content: View>: View {
     @Environment(\.fluent) private var ink
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
+        VStack(alignment: .leading, spacing: ink.compact ? 6 : 9) {
             if let title { FluentHeading(title: title) }
             content
         }
         .labeledContentStyle(FluentLabelStyle())
-        .padding(13)
+        .padding(ink.compact ? 10 : 13)
         .frame(maxWidth: .infinity, alignment: .leading)
         .fluentSurface(ink.surface, border: ink.border)
     }

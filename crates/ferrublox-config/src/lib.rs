@@ -8,6 +8,7 @@ use document::Document;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Value, json, value::RawValue};
 use std::{collections::BTreeMap, io, path::Path, sync::LazyLock};
+pub use store::CustomizationDirectory;
 use store::Store;
 
 pub const REQUEST_LIMIT: usize = 16 * 1024 * 1024;
@@ -37,12 +38,20 @@ fn catalog() -> &'static Catalog {
 }
 
 #[derive(Serialize, Debug)]
-struct Error {
+pub struct Error {
     code: &'static str,
     message: String,
 }
 type Result<T> = std::result::Result<T, Error>;
 impl Error {
+    pub fn code(&self) -> &'static str {
+        self.code
+    }
+
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+
     fn new(code: &'static str, message: impl Into<String>) -> Self {
         Self {
             code,
@@ -150,6 +159,11 @@ fn success<T: Serialize>(data: T) -> Result<String> {
 #[derive(Serialize)]
 struct Diff<'a> {
     changes: Vec<document::Change<'a>>,
+}
+
+/// Validates a local FastFlags draft without applying or rewriting it.
+pub fn validate_draft(json: &str) -> Result<()> {
+    Document::parse(json).map(|_| ())
 }
 
 fn dispatch(bytes: &[u8]) -> Result<String> {

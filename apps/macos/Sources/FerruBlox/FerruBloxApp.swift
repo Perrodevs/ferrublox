@@ -1,26 +1,40 @@
+import FerruPlatform
 import SwiftUI
 
 @main
 struct FerruBloxApp: App {
     @StateObject private var state = AppState()
     @StateObject private var launch = LaunchController()
-    @AppStorage("appearance.theme") private var theme: AppTheme = .system
+    @AppStorage("appearance.theme") private var legacyTheme = "system"
+    @AppStorage("appearance.customization") private var appearanceData = Data()
     @AppStorage("appearance.language") private var language: AppLanguage = .system
 
+    private var appearance: CustomizationEngine.Appearance {
+        (try? JSONDecoder().decode(CustomizationEngine.Appearance.self, from: appearanceData))
+            ?? .init(theme: .init(rawValue: legacyTheme) ?? .system)
+    }
+
+    private var visualSettings: Binding<CustomizationEngine.Appearance> {
+        Binding(get: { appearance }, set: {
+            if let encoded = try? JSONEncoder().encode($0) { appearanceData = encoded }
+        })
+    }
+
     var body: some Scene {
+        let settings = appearance
         Window("FerruBlox", id: "main") {
-            FluentRoot { MainWindow(theme: $theme, language: $language) }
+            FluentRoot(appearance: settings) { MainWindow(appearance: visualSettings, language: $language) }
                 .environmentObject(state)
                 .environmentObject(launch)
                 .environment(\.locale, language.locale)
-                .preferredColorScheme(theme.scheme)
+                .preferredColorScheme(settings.theme.scheme)
         }
         .defaultSize(width: 930, height: 560)
         .commands {
             CommandMenu(language.text("Navegación", "Navigation")) {
-                ForEach(Array(Panel.allCases.enumerated()), id: \.element) { index, panel in
+                ForEach(Panel.allCases, id: \.self) { panel in
                     Button(panel.title(language)) { state.panel = panel }
-                        .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
+                        .keyboardShortcut(panel.shortcut, modifiers: .command)
                 }
                 Divider()
                 Button(language.text("Actualizar diagnóstico", "Refresh diagnostics")) {
@@ -32,11 +46,14 @@ struct FerruBloxApp: App {
         }
 
         Window(Text(verbatim: language.text("Lanzamiento de Roblox", "Roblox launch")), id: "launcher") {
-            FluentRoot { LaunchWindow(language: language) }
-                .environmentObject(state)
-                .environmentObject(launch)
-                .environment(\.locale, language.locale)
-                .preferredColorScheme(theme.scheme)
+            FluentRoot(appearance: settings) {
+                LaunchWindow(language: language, theme: settings.bootstrapper.previewTheme,
+                             reduceMotion: settings.reduce_motion)
+            }
+            .environmentObject(state)
+            .environmentObject(launch)
+            .environment(\.locale, language.locale)
+            .preferredColorScheme(settings.theme.scheme)
         }
         .windowResizability(.contentSize)
         .defaultPosition(.center)

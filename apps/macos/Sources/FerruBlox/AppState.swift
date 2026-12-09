@@ -3,13 +3,11 @@ import SwiftUI
 
 enum AppVersion {
     static var alpha: String {
-        (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.3.1") + "-alpha"
+        (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.4.0") + "-alpha"
     }
 }
 
-enum AppTheme: String, CaseIterable {
-    case system, light, dark
-
+extension CustomizationEngine.Appearance.Theme {
     var scheme: ColorScheme? {
         switch self {
         case .system: return nil
@@ -34,16 +32,29 @@ enum AppLanguage: String, CaseIterable {
 }
 
 enum Panel: String, CaseIterable {
-    case general, performance, fastFlags, appearance, diagnostics, about
+    case general, performance, fastFlags, customization, appearance, diagnostics, about
 
     func title(_ language: AppLanguage) -> String {
         switch self {
         case .general: return "General"
         case .performance: return language.text("Rendimiento", "Performance")
         case .fastFlags: return "FastFlags"
+        case .customization: return language.text("Personalización", "Customization")
         case .appearance: return language.text("Apariencia", "Appearance")
         case .diagnostics: return language.text("Diagnóstico", "Diagnostics")
         case .about: return language.text("Acerca de", "About")
+        }
+    }
+
+    var shortcut: KeyEquivalent {
+        switch self {
+        case .general: return "1"
+        case .performance: return "2"
+        case .fastFlags: return "3"
+        case .appearance: return "4"
+        case .diagnostics: return "5"
+        case .about: return "6"
+        case .customization: return "7"
         }
     }
 
@@ -52,6 +63,7 @@ enum Panel: String, CaseIterable {
         case .general: return "house"
         case .performance: return "chart.xyaxis.line"
         case .fastFlags: return "slider.horizontal.3"
+        case .customization: return "paintbrush.pointed"
         case .appearance: return "circle.lefthalf.filled"
         case .diagnostics: return "waveform.path.ecg"
         case .about: return "info.circle"

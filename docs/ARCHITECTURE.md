@@ -60,3 +60,7 @@ La ventana permite cancelar antes de la entrega y usa actividad indeterminada mi
 ## Phase 03 · Rendimiento
 
 `PerformanceProvider` obtiene los contadores de macOS para el único Player regular verificado. `ferrublox-performance` calcula CPU por intervalo, resúmenes y comparaciones mediante una ABI de tres operaciones JSON. `PerformanceController` mantiene un ciclo de muestreo mientras la vista en vivo está abierta o hay una grabación. `PerformanceArchive` conserva series relativas, sin PID ni instantes absolutos de arranque del proceso. El diagnóstico HTTPS hace una solicitud independiente y no comparte datos del historial. [Unidades, retención y límites](PERFORMANCE_LAB.md)
+
+## Personalización
+
+`ferrublox-customization` define perfiles, presets, recursos y documentos portátiles. Usa el almacén propio del proyecto para serie de operaciones atómicas con bloqueo. `CustomizationEngine.swift` adapta la FFI y los selectores nativos a las vistas; `CustomizationMedia.swift` valida imágenes antes de importarlas. La vista de lanzamiento recibe un estilo y un estado del controlador. Las vistas previas usan la misma presentación con estados simulados independientes. [Contrato y tamaños máximos](CUSTOMIZATION.md)

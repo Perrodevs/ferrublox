@@ -6,10 +6,11 @@ private final class ToolPanels: ObservableObject {
     lazy var performance = PerformanceController()
     lazy var connection = ConnectivityController()
     lazy var flags = FastFlagsSession()
+    lazy var customization = CustomizationLibrary()
 }
 
 struct MainWindow: View {
-    @Binding var theme: AppTheme
+    @Binding var appearance: CustomizationEngine.Appearance
     @Binding var language: AppLanguage
     @EnvironmentObject private var state: AppState
     @EnvironmentObject private var launch: LaunchController
@@ -36,6 +37,7 @@ struct MainWindow: View {
 
     var body: some View {
         let panel = state.panel ?? .general
+        let motionDisabled = reduceMotion || appearance.reduce_motion
         NavigationSplitView {
             FluentSidebar(language: language, selection: $state.panel)
                 .navigationSplitViewColumnWidth(min: 176, ideal: 202, max: 230)
@@ -55,10 +57,10 @@ struct MainWindow: View {
                 .frame(maxWidth: .infinity)
 
                 page(panel)
-                    .opacity(reduceMotion || revealedPanel == panel ? 1 : 0)
-                    .offset(y: reduceMotion || revealedPanel == panel ? 0 : 3)
+                    .opacity(motionDisabled || revealedPanel == panel ? 1 : 0)
+                    .offset(y: motionDisabled || revealedPanel == panel ? 0 : 3)
                     .task(id: panel) {
-                        guard !reduceMotion, revealedPanel != panel else {
+                        guard !motionDisabled, revealedPanel != panel else {
                             revealedPanel = panel
                             return
                         }
@@ -100,7 +102,10 @@ struct MainWindow: View {
         case .fastFlags:
             FastFlagsView(language: language) { state.lastDraftRevision = $0 }
                 .environmentObject(tools.flags)
-        case .appearance: FluentPage { appearance }
+        case .customization:
+            CustomizationView(appearance: $appearance, language: language, library: tools.customization,
+                              openDraft: loadProfileDraft)
+        case .appearance: AppearanceView(appearance: $appearance, language: $language)
         case .diagnostics: FluentPage { diagnostics }
         case .about: FluentPage { about }
         }
@@ -314,26 +319,10 @@ struct MainWindow: View {
         Task { await state.refresh() }
     }
 
-    private var appearance: some View {
-        Group {
-            FluentCard(title: language.text("Pantalla", "Display")) {
-                Picker(language.text("Tema", "Theme"), selection: $theme) {
-                    Text(language.text("Automático", "Automatic")).tag(AppTheme.system)
-                    Text(language.text("Claro", "Light")).tag(AppTheme.light)
-                    Text(language.text("Oscuro", "Dark")).tag(AppTheme.dark)
-                }
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("appearance.theme")
-            }
-            FluentCard(title: language.text("Idioma de la aplicación", "App language")) {
-                FluentChoice(title: language.text("Idioma", "Language"), selection: $language) {
-                    Text(language.text("Del sistema", "System default")).tag(AppLanguage.system)
-                    Text("Español").tag(AppLanguage.es)
-                    Text("English").tag(AppLanguage.en)
-                }
-                .accessibilityIdentifier("appearance.language")
-            }
-        }
+    private func loadProfileDraft(_ json: String) -> Bool {
+        guard tools.flags.stageProfileDraft(json) else { return false }
+        state.panel = .fastFlags
+        return true
     }
 
     @ViewBuilder private var diagnostics: some View {
