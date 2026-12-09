@@ -46,16 +46,17 @@ public struct PerformanceSession: Codable, Identifiable, Sendable {
         var rows = ["elapsed_seconds,player_cpu_percent_of_core,player_rss_bytes,player_private_bytes,ferrublox_cpu_percent_of_core,ferrublox_rss_bytes,system_thermal,system_memory_pressure"]
         rows.reserveCapacity(samples.count + 1)
         for sample in samples {
-            let fields = [
-                String(Double(sample.id) / 1e9),
-                sample.player.cpu_percent.map { String($0) } ?? "",
-                sample.player.rss_bytes.map { String($0) } ?? "",
-                sample.player.private_bytes.map { String($0) } ?? "",
-                sample.ferrublox?.cpu_percent.map { String($0) } ?? "",
-                sample.ferrublox?.rss_bytes.map { String($0) } ?? "",
-                ["nominal", "fair", "serious", "critical"].contains(sample.thermal) ? sample.thermal : "unknown",
-                ["normal", "warning", "critical"].contains(sample.pressure) ? sample.pressure : "unknown"
-            ]
+            let player = sample.player
+            let app = sample.ferrublox
+            let playerCPU = player.cpu_percent.map { String($0) } ?? ""
+            let playerRSS = player.rss_bytes.map { String($0) } ?? ""
+            let playerPrivate = player.private_bytes.map { String($0) } ?? ""
+            let appCPU = app?.cpu_percent.map { String($0) } ?? ""
+            let appRSS = app?.rss_bytes.map { String($0) } ?? ""
+            let thermal = ["nominal", "fair", "serious", "critical"].contains(sample.thermal) ? sample.thermal : "unknown"
+            let pressure = ["normal", "warning", "critical"].contains(sample.pressure) ? sample.pressure : "unknown"
+            let fields: [String] = [String(Double(sample.id) / 1e9), playerCPU, playerRSS, playerPrivate,
+                                    appCPU, appRSS, thermal, pressure]
             rows.append(fields.joined(separator: ","))
         }
         return rows.joined(separator: "\n") + "\n"
