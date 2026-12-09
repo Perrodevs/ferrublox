@@ -56,3 +56,7 @@ La ventana permite cancelar antes de la entrega y usa actividad indeterminada mi
 ## Phase 02 · Configuración
 
 `ferrublox-config` contiene el parser, el catálogo compartido, la comparación por clave y el almacenamiento de borradores y respaldos. `ConfigurationEngine` adapta sus respuestas al código Swift. La interfaz mantiene las ediciones pendientes durante la navegación y carga el catálogo al abrir FastFlags. La revisión de preapertura pasa por el mismo motor. [Contrato y flujo](CONFIGURATION.md)
+
+## Phase 03 · Rendimiento
+
+`PerformanceProvider` obtiene los contadores de macOS para el único Player regular verificado. `ferrublox-performance` calcula CPU por intervalo, resúmenes y comparaciones mediante una ABI de tres operaciones JSON. `PerformanceController` mantiene un ciclo de muestreo mientras la vista en vivo está abierta o hay una grabación. `PerformanceArchive` conserva series relativas, sin PID ni instantes absolutos de arranque del proceso. El diagnóstico HTTPS hace una solicitud independiente y no comparte datos del historial. [Unidades, retención y límites](PERFORMANCE_LAB.md)

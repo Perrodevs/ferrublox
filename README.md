@@ -4,7 +4,11 @@
 
 FerruBlox abre el Roblox Player oficial en Apple Silicon y permite enviarle una experiencia mediante su Place ID. Verifica la firma, la versión y el proceso del cliente. En General, pulsa **Abrir Roblox** o escribe el ID numérico y elige **Abrir experiencia**. Diagnóstico muestra el resultado y permite copiar un informe anonimizado. El tema y el idioma se guardan en las preferencias de FerruBlox.
 
-**0.2.1 Alpha · Día 09 / 30 · poshoDEV**
+**0.3.0 Alpha · Día 09 / 30 · poshoDEV**
+
+## Rendimiento
+
+Performance Lab toma muestras de CPU y memoria del Player verificado y permite grabar, comparar y exportar sesiones locales. Diagnóstico prueba la conexión HTTPS al servicio oficial de versiones. [Metodología](docs/PERFORMANCE_LAB.md) · [Fuentes y licencias](docs/PERFORMANCE_RESEARCH_03.md)
 
 ## FastFlags
 

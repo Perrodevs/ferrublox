@@ -25,3 +25,9 @@ La primera versión comparte el núcleo y documenta contratos de comportamiento.
 - El adaptador de almacenamiento Windows debe ubicar la raíz privada propia en AppData, resolver rutas y revalidar enlaces y puntos de reanálisis. La FFI distingue revisión ausente y revisión de bytes, incluye un token de concurrencia en escrituras y devuelve códigos de error sin rutas.
 - Antes de habilitar un destino externo, prueba reemplazo atómico de un archivo previo, bloqueo concurrente, fallo de permisos, interrupción antes del reemplazo, copias corruptas, actualizaciones de Player y prevención de borrado silencioso. La función de reemplazo y las garantías de bloqueo deben validarse específicamente en NTFS.
 - Una escritura exitosa sólo acredita persistencia. Registra por separado si el cliente reconoce el valor y si se observó el efecto. El lanzador de macOS ofrece apertura normal con o sin borrador, sin aplicar los cambios del editor.
+
+## Motor de rendimiento
+
+El crate `ferrublox-performance` recibe contadores acumulados en nanosegundos, RSS y memoria privada opcional en bytes, reloj monotónico e identidad de la instancia. Conviértelas desde las unidades de la API de Windows antes de invocar `sample`. Evita encadenar CPU entre procesos con el mismo PID y diferente tiempo de creación.
+
+`summary` y `compare` reciben las series sin PID y calculan estadísticas y deltas. Si falta una lectura, conserva el opcional. El protocolo fija 100 % de CPU por núcleo. Define fuentes de presión y térmica de Windows de manera independiente y registra ausencias con claridad. Repite la validación contra una herramienta del sistema antes de habilitar métricas por proceso. La [metodología](PERFORMANCE_LAB.md) contiene las definiciones y los límites de comparación.

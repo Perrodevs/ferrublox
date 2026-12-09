@@ -1,5 +1,9 @@
 # Historial
 
+## 0.3.0 Alpha · 2026-12-08
+
+Performance Lab mide CPU, memoria residente y señales del sistema sin modificar Roblox. Incluye grabación local, comparación, gráficas y exportación JSON/CSV. Diagnóstico añade una comprobación HTTPS con resultados separados de DNS cuando están disponibles.
+
 ## 0.2.1 Alpha · 2026-12-08
 
 FastFlags ocupa el segundo lugar en el inspector. El catálogo usa separadores suaves, un fondo más integrado en oscuro y etiquetas que distinguen las claves sin verificación en Mac, restringidas e incompatibles. Phase 02.1 documenta rutas, límites de firma, fuentes de rendimiento y verificación de la Alpha.
