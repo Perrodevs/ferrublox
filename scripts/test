@@ -1,5 +1,6 @@
 #!/bin/bash
 source "$(dirname "$0")/env.sh"
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/tests
 cargo fmt --all -- --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace

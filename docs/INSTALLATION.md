@@ -1,10 +1,10 @@
 # Install FerruBlox for local evaluation
 
-Use an Apple Silicon Mac. The 0.6.0 Alpha artifacts are private evaluation builds marked with an ad hoc signature. A matching checksum confirms the bytes match the supplied manifest. It does not establish Developer ID identity or notarization.
+Use an Apple Silicon Mac. The 0.6.1 Alpha artifacts are private evaluation builds marked with an ad hoc signature. A matching checksum confirms the bytes match the supplied manifest. It does not establish Developer ID identity or notarization.
 
 1. Put the two packages and `SHA256SUMS.txt` in the same directory and run `shasum -a 256 -c SHA256SUMS.txt`. If you received one package, compare its `shasum -a 256 <file>` result with its line in the manifest.
 2. Mount the DMG or extract the ZIP and copy `FerruBlox.app` to Applications or another folder you control. Keep one copy when testing reinstall behavior.
-3. On a trusted local development build, open FerruBlox and check About for **0.6.0 Alpha**. The installer copy itself does not open Roblox or install system services.
+3. On a trusted local development build, open FerruBlox and check About for **0.6.1 Alpha**. The installer copy itself does not open Roblox or install system services.
 
 macOS may warn about an unidentified developer or block an externally downloaded copy. Keep Gatekeeper and quarantine protections enabled. If macOS disallows the copy, use a local build from trusted sources for developer testing or wait for a signed and notarized build. [Apple support on opening apps safely](https://support.apple.com/en-us/102445)
 

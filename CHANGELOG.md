@@ -1,5 +1,9 @@
 # Historial
 
+## 0.6.1 Alpha · 2026-12-09
+
+Validación de escritorio en claro y oscuro y cinco estilos del lanzador mediante sus vistas previas. El perfil FerruBlox de Privacy Guard verifica la imagen UDZO y compara su bundle con el ZIP de la misma versión. Se documentan las opciones de distribución comunitaria y los límites de Discord y de la compatibilidad física. [Preparación para beta](docs/COMMUNITY_BETA_061.md)
+
 ## 0.6.0 Alpha · 2026-12-09
 
 El menú carga favoritos bajo demanda y los eventos del Player usan un solo observador. El archivo de Rendimiento valida sus sesiones antes de abrirlas. Los accesos a archivos y las consultas a metadatos se endurecieron, y Rust redujo memoria temporal en la validación de FastFlags y restauración de perfiles.
