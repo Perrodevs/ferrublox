@@ -13,12 +13,13 @@ import zipfile
 PROFILE = runpy.run_path(str(Path(__file__).resolve().parents[1] / "privacy_guard_ferrublox.py"))
 DIRECTORIES = PROFILE["DIRECTORIES"]
 FILES = PROFILE["FILES"]
+BETA_FILES = PROFILE["BETA_FILES"]
 verify_zip = PROFILE["verify_zip"]
 verify_bundle_zip = PROFILE["verify_bundle_zip"]
 digest = PROFILE["digest"]
 
 
-def make_zip(extra=None, replace=None):
+def make_zip(extra=None, replace=None, file_modes=FILES):
     bytes_out = io.BytesIO()
     with zipfile.ZipFile(bytes_out, "w") as archive:
         for path in sorted(DIRECTORIES):
@@ -26,7 +27,7 @@ def make_zip(extra=None, replace=None):
             entry.create_system = 3
             entry.external_attr = (stat.S_IFDIR | 0o755) << 16
             archive.writestr(entry, b"")
-        for path, permissions in FILES.items():
+        for path, permissions in file_modes.items():
             entry = zipfile.ZipInfo(path)
             entry.create_system = 3
             mode = stat.S_IFREG | permissions
@@ -62,6 +63,12 @@ class FerruBloxPackageProfileTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify_zip(make_zip(replace=next(iter(FILES))), scan_fixture)
 
+    def test_beta_requires_its_own_license_in_addition_to_notices(self):
+        with self.assertRaisesRegex(ValueError, "incompleta"):
+            verify_zip(make_zip(), scan_fixture, BETA_FILES)
+        actual = verify_zip(make_zip(file_modes=BETA_FILES), scan_fixture, BETA_FILES)
+        self.assertEqual(actual.keys(), BETA_FILES.keys())
+
     def test_manifest_binds_both_original_containers(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -73,7 +80,7 @@ class FerruBloxPackageProfileTests(unittest.TestCase):
             items = (archive, image)
             manifest.write_text("\n".join(f"{digest(item.read_bytes())}  {item.name}" for item in items) + "\n")
             version, _, _ = verify_bundle_zip(image, archive, manifest, scan_fixture)
-            self.assertEqual(version, "0.6.1")
+            self.assertEqual(version, "0.6.1-alpha")
 
             archive.write_bytes(make_zip(extra="wrong"))
             with self.assertRaisesRegex(ValueError, "manifiesto"):

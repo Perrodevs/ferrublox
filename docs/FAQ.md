@@ -14,4 +14,4 @@
 
 **Why is the menu bar icon still there after I closed the window?** With the companion enabled, the FerruBlox process remains available. Use its Quit action to close it.
 
-**Is 0.6.1 Alpha ready for a public download?** These local artifacts are ad hoc signed, and native interactive checks are still tracked in the release report. See the readiness decision and exact coverage. [Readiness](COMMUNITY_BETA_061.md) · [Feature matrix](FEATURE_MATRIX_06.md) · [Compatibility](../COMPATIBILITY.md)
+**Is 1.0.0-beta.1 ready for a public download?** These local artifacts are ad hoc signed, and a quarantine-preserving first launch of a public download on a clean Mac is pending. See the readiness decision and exact coverage. [Readiness](BETA_RELEASE_PLAN.md) · [Feature matrix](FEATURE_MATRIX_06.md) · [Compatibility](../COMPATIBILITY.md)

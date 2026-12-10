@@ -1,24 +1,43 @@
-# FerruBlox
+# <img src="assets/branding/pliegue.svg" width="40" alt="Pliegue"> FerruBlox
 
-**Built with Rust. Crafted for Mac.** · [English](README.md)
+Lanzador ligero y aplicación complementaria de Roblox para macOS, con Rust y SwiftUI nativo.
 
-FerruBlox es un lanzador nativo de Apple Silicon para el Roblox Player oficial. Comprueba la firma y la versión de la instalación y puede entregarle una solicitud de experiencia pública por Place ID. La biblioteca guarda favoritos y colecciones en la Mac, y Rendimiento permite grabar y comparar el consumo de CPU y memoria del proceso verificado.
+[English](README.md) · [Instalación](docs/INSTALLATION.md) · [Compatibilidad](COMPATIBILITY.md)
 
-**0.6.1 Alpha** es una candidata privada para la beta. El DMG y el ZIP de evaluación local llevan firma ad hoc y carecen de notarización de Apple.
+![Panel General de FerruBlox en oscuro, con la instalación de Roblox Player verificada](assets/screenshots/general.jpg)
 
-## Funciones y alcance
+## Funciones
 
-- **Biblioteca.** Agrega un Place ID o un enlace oficial, organiza favoritos y consulta el nombre, creador y portada públicos. Los datos de texto guardados siguen disponibles sin conexión.
-- **Rendimiento.** Graba, compara y exporta métricas locales de CPU y memoria. El historial optativo distingue una solicitud de lanzamiento de la verificación de un proceso.
-- **FastFlags y Personalización.** Prepara y exporta borradores, restaura respaldos, elige uno de los cinco temas del lanzador y previsualiza recursos PNG o WAV. Los borradores y recursos permanecen fuera del cliente oficial.
-- **Integraciones.** La barra de menús, los avisos locales y Discord se activan por separado. La publicación real en Discord sigue pendiente. FerruBlox utiliza un estado genérico del Player verificado mientras la experiencia activa siga sin confirmar.
+- **Lanzador y Diagnóstico** inspeccionan el cliente instalado y su editor. Puedes abrir Roblox Player o entregarle un Place ID público. El lanzamiento real se verificó en una Alpha anterior. Las pruebas de esta candidata se hicieron sin abrir Roblox.
+- **Biblioteca** guarda favoritos, colecciones, un historial optativo de solicitudes y fichas públicas en caché local.
+- **Rendimiento** registra y compara CPU y memoria residente disponibles, con contexto del sistema. FPS y tiempo de fotograma siguen sin estar disponibles.
+- **FastFlags** edita, valida, guarda y exporta borradores locales con respaldos. La aplicación directa al cliente actual permanece bloqueada.
+- **Personalización** incluye cinco estilos del lanzador de FerruBlox, perfiles portátiles y vistas previas PNG/WAV. Los cambios visuales y de sonido dentro del juego siguen sin verificarse.
+- **Integraciones** ofrece barra de menús y avisos nativos opcionales. Discord Rich Presence es experimental y viene desactivado. La detección automática de cambios de experiencia sigue pendiente.
 
-[Instalación](docs/INSTALLATION.md) · [Desinstalación](docs/UNINSTALLATION.md) · [Preguntas frecuentes y limitaciones](docs/FAQ.md) · [Compatibilidad](COMPATIBILITY.md) · [Matriz de funcionalidades](docs/FEATURE_MATRIX_06.md)
+[Biblioteca](assets/screenshots/library.jpg) · [Rendimiento](assets/screenshots/performance.jpg) · [FastFlags](assets/screenshots/fastflags.jpg) · [Personalización](assets/screenshots/customization.jpg) · [Integraciones](assets/screenshots/integrations.jpg) · Vistas previas del lanzador [Classic](assets/screenshots/launcher-classic.jpg) y [Midnight](assets/screenshots/launcher-midnight.jpg)
 
-## Desarrollo
+Las capturas corresponden al recorrido visual anterior. Las vistas previas del lanzador usan estados de ejemplo.
 
-En una Mac Apple Silicon con Xcode, Rust/Cargo 1.89 o posterior y Python 3.11 o posterior, ejecuta `./scripts/test`, `./scripts/build`, `./scripts/package` y `./scripts/verify-package`. El bundle queda en `build/FerruBlox.app`, y el DMG, el ZIP y sus sumas SHA-256 en `dist/`.
+## Requisitos e instalación
 
-[Historial de cambios](CHANGELOG.md) · [Seguridad](SECURITY.md) · [Privacidad](PRIVACY.md) · [Contribuciones](CONTRIBUTING.md) · [Avisos de terceros](THIRD_PARTY_NOTICES.md) · [Port a Windows](docs/PORTING_WINDOWS.md) · [Preparación para la beta](docs/COMMUNITY_BETA_061.md)
+FerruBlox apunta a **Apple Silicon con macOS 13 o posterior**. macOS 13 es el mínimo declarado y compilado. La prueba física se hizo en Apple Silicon con macOS 27. Windows queda en la hoja de ruta. [Matriz de compatibilidad](COMPATIBILITY.md)
 
-FerruBlox es un proyecto independiente de poshoDEV. Roblox y Roblox Studio son marcas de sus respectivos titulares.
+Para la beta comunitaria, verifica el DMG o ZIP ARM64 con el manifiesto SHA-256 y copia FerruBlox a Aplicaciones. La beta lleva firma ad hoc y carece de notarización de Apple. Gatekeeper puede bloquear la primera apertura de una descarga. La guía describe las opciones oficiales de Apple y la compilación local. [Instalación](docs/INSTALLATION.md) · [Desinstalación](docs/UNINSTALLATION.md) · [Limitaciones](docs/FAQ.md)
+
+## Compilar desde código fuente
+
+Usa Xcode, Rust y Cargo 1.89 o posterior y Python 3.11 o posterior en una Mac Apple Silicon.
+
+```sh
+./scripts/test
+./scripts/build
+./scripts/package
+./scripts/verify-package
+```
+
+SwiftUI implementa la interfaz y los adaptadores de macOS. Rust se ocupa del análisis de entradas, FastFlags, perfiles, catálogo y métricas mediante una ABI C. El bundle queda en `build/`; los paquetes y sus sumas, en `dist/`. [Arquitectura](docs/ARCHITECTURE.md) · [Port futuro a Windows](docs/PORTING_WINDOWS.md) · [Contribuir](CONTRIBUTING.md)
+
+## Licencia y créditos
+
+El código original de FerruBlox usa la licencia [MIT](LICENSE). Las dependencias, recursos y referencias conservan los avisos que les corresponden. FerruBlox es un proyecto de **poshoDEV** independiente de Roblox, Discord, Corestrap y AppleBlox. [Avisos de terceros](THIRD_PARTY_NOTICES.md) · [Seguridad](SECURITY.md) · [Privacidad](PRIVACY.md) · [Historial](CHANGELOG.md)

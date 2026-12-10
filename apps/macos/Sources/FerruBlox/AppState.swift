@@ -1,12 +1,6 @@
 import FerruPlatform
 import SwiftUI
 
-enum AppVersion {
-    static var alpha: String {
-        (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.6.1") + "-alpha"
-    }
-}
-
 extension CustomizationEngine.Appearance.Theme {
     var scheme: ColorScheme? {
         switch self {

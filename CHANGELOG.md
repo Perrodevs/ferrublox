@@ -1,5 +1,9 @@
 # Historial
 
+## 1.0.0-beta.1 · Community beta candidate
+
+Prepares the first Apple Silicon community beta with a consistent release version, project MIT license, bundled notices, English and Spanish documentation, and an ARM64 DMG and ZIP covered by the package audit profile. The app retains the previously validated UI and behavior.
+
 ## 0.6.1 Alpha · 2026-12-09
 
 Validación de escritorio en claro y oscuro y cinco estilos del lanzador mediante sus vistas previas. El perfil FerruBlox de Privacy Guard verifica la imagen UDZO y compara su bundle con el ZIP de la misma versión. Se documentan las opciones de distribución comunitaria y los límites de Discord y de la compatibilidad física. [Preparación para beta](docs/COMMUNITY_BETA_061.md)

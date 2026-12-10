@@ -27,6 +27,8 @@ public struct RobloxReport: Sendable {
 public struct RobloxInspector: Sendable {
     static let playerID = "com.roblox.RobloxPlayer"
 
+    public static var engineVersion: String { String(cString: ferrublox_version()) }
+
     public init() {}
 
     /// Runs synchronous disk and signature checks. Call from a background task.
@@ -55,7 +57,7 @@ public struct RobloxInspector: Sendable {
         return RobloxReport(
             installations: installations,
             isRunning: isRunning,
-            engineVersion: String(cString: ferrublox_version())
+            engineVersion: Self.engineVersion
         )
     }
 

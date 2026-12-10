@@ -415,7 +415,7 @@ struct MainWindow: View {
             }
             FluentCard(title: language.text("Información", "Information")) {
                 LabeledContent(language.text("Autor", "Author"), value: "poshoDEV")
-                LabeledContent(language.text("Versión", "Version"), value: AppVersion.alpha)
+                LabeledContent(language.text("Versión", "Version"), value: RobloxInspector.engineVersion)
                 if let report = state.report {
                     LabeledContent(language.text("Versión del motor", "Engine version"), value: report.engineVersion)
                 }

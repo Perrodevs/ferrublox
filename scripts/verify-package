@@ -2,8 +2,8 @@
 source "$(dirname "$0")/env.sh"
 
 source_app="$root/build/FerruBlox.app"
-version=$(/usr/bin/plutil -extract CFBundleShortVersionString raw "$source_app/Contents/Info.plist")
-stem="FerruBlox-$version-alpha-arm64"
+version=$(/usr/bin/plutil -extract FerruBloxReleaseVersion raw "$source_app/Contents/Info.plist")
+stem="FerruBlox-$version-arm64"
 archives="$root/dist"
 (cd "$archives" && shasum -a 256 -c SHA256SUMS.txt)
 
@@ -32,10 +32,12 @@ for container in "$mount_point" "$work/zip"; do
     codesign --verify --deep --strict "$app"
     test "$(lipo -archs "$binary")" = arm64
     test "$(/usr/bin/plutil -extract CFBundleIdentifier raw "$info")" = dev.posho.FerruBlox
-    test "$(/usr/bin/plutil -extract CFBundleShortVersionString raw "$info")" = "$version"
+    test "$(/usr/bin/plutil -extract CFBundleShortVersionString raw "$info")" = "${version%%-*}"
+    test "$(/usr/bin/plutil -extract FerruBloxReleaseVersion raw "$info")" = "$version"
     minimum=$(/usr/bin/plutil -extract LSMinimumSystemVersion raw "$info")
     test "$(xcrun vtool -show-build "$binary" | awk '/minos/{print $2}')" = "$minimum"
     test -s "$app/Contents/Resources/FerruBlox.icns"
     test -s "$app/Contents/Resources/THIRD-PARTY-NOTICES.txt"
+    cmp -s "$root/LICENSE" "$app/Contents/Resources/LICENSE.txt"
 done
 printf 'Verified matching signed ARM64 bundles for FerruBlox %s.\n' "$version"

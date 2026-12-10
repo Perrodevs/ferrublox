@@ -23,6 +23,7 @@ FILES = {
     f"{CONTENTS}/Resources/THIRD-PARTY-NOTICES.txt": 0o644,
     f"{CONTENTS}/_CodeSignature/CodeResources": 0o644,
 }
+BETA_FILES = {**FILES, f"{CONTENTS}/Resources/LICENSE.txt": 0o644}
 MAX_BYTES = 32 * 1024 * 1024
 
 
@@ -40,7 +41,7 @@ def digest(payload):
     return hashlib.sha256(payload).hexdigest()
 
 
-def verify_zip(payload, scan):
+def verify_zip(payload, scan, file_modes=FILES):
     files = {}
     seen = set()
     total = 0
@@ -65,21 +66,21 @@ def verify_zip(payload, scan):
                             "Directorio ZIP no admitido.")
                 else:
                     total += entry.file_size
-                    require(name in FILES and mode == stat.S_IFREG | FILES[name] and total <= MAX_BYTES,
+                    require(name in file_modes and mode == stat.S_IFREG | file_modes[name] and total <= MAX_BYTES,
                             "Archivo ZIP no admitido.")
                     content = archive.read(entry)
                     scan(content, "archivo ZIP")
                     files[name] = digest(content)
     except (zipfile.BadZipFile, NotImplementedError, RuntimeError) as error:
         raise ValueError("ZIP inválido o con una compresión no admitida.") from error
-    require(seen == DIRECTORIES | FILES.keys(), "Estructura ZIP incompleta.")
+    require(seen == DIRECTORIES | file_modes.keys(), "Estructura ZIP incompleta.")
     return files
 
 
 def verify_bundle_zip(image, archive, manifest, scan):
-    match = re.fullmatch(r"FerruBlox-(\d+\.\d+\.\d+)-alpha-arm64\.dmg", image.name)
+    match = re.fullmatch(r"FerruBlox-(\d+\.\d+\.\d+-(?:alpha|beta\.\d+))-arm64\.dmg", image.name)
     require(match is not None and archive.name == image.with_suffix(".zip").name,
-            "Se requieren el DMG y ZIP ARM64 de la misma Alpha de FerruBlox.")
+            "Se requieren el DMG y ZIP ARM64 de la misma versión de FerruBlox.")
     require(all(0 < item.stat().st_size <= MAX_BYTES for item in (image, archive, manifest)),
             "Un archivo rebasa el límite del perfil.")
     image_bytes, archive_bytes = image.read_bytes(), archive.read_bytes()
@@ -87,7 +88,9 @@ def verify_bundle_zip(image, archive, manifest, scan):
     lines = manifest.read_text(encoding="ascii").splitlines()
     require(len(lines) == 2 and set(lines) == checksums, "El manifiesto no corresponde al DMG y al ZIP.")
     scan(archive_bytes, "contenedor ZIP")
-    return match[1], image_bytes, verify_zip(archive_bytes, scan)
+    version = match[1]
+    file_modes = FILES if version.endswith("-alpha") else BETA_FILES
+    return version, image_bytes, verify_zip(archive_bytes, scan, file_modes)
 
 
 def image_geometry(image, data, scan):
@@ -128,6 +131,7 @@ def image_geometry(image, data, scan):
 
 
 def inspect_volume(mount, expected, version, scan):
+    file_modes = FILES if version.endswith("-alpha") else BETA_FILES
     seen = set()
 
     def visit(path):
@@ -144,7 +148,7 @@ def inspect_volume(mount, expected, version, scan):
         if name in DIRECTORIES | {"."} and mode == stat.S_IFDIR | 0o755:
             for child in sorted(path.iterdir()):
                 visit(child)
-        elif name in FILES and mode == stat.S_IFREG | FILES[name]:
+        elif name in file_modes and mode == stat.S_IFREG | file_modes[name]:
             require(attributes.st_nlink == 1 and 0 < attributes.st_size <= MAX_BYTES,
                     "Tamaño o enlaces de archivo no admitidos.")
             payload = path.read_bytes()
@@ -153,13 +157,16 @@ def inspect_volume(mount, expected, version, scan):
         else:
             raise ValueError("El volumen contiene una entrada fuera del perfil.")
     visit(mount)
-    require(seen == DIRECTORIES | FILES.keys() | {"."}, "Estructura DMG incompleta.")
+    require(seen == DIRECTORIES | file_modes.keys() | {"."}, "Estructura DMG incompleta.")
 
     info = plistlib.loads((mount / CONTENTS / "Info.plist").read_bytes())
     require(info["CFBundleIdentifier"] == "dev.posho.FerruBlox" and info["CFBundleExecutable"] == "FerruBlox"
-            and info["CFBundleShortVersionString"] == version and info["CFBundlePackageType"] == "APPL"
+            and info["CFBundleShortVersionString"] == version.split("-", 1)[0] and info["CFBundlePackageType"] == "APPL"
             and info["CFBundleIconFile"] == "FerruBlox.icns" and info["LSMinimumSystemVersion"] == "13.0",
             "Los metadatos del bundle no coinciden con FerruBlox.")
+    declared_release = info.get("FerruBloxReleaseVersion")
+    require(declared_release == version or (version.endswith("-alpha") and declared_release is None),
+            "La versión de distribución del bundle no coincide con el nombre del paquete.")
     binary = mount / CONTENTS / "MacOS/FerruBlox"
     require(command("/usr/bin/lipo", "-archs", binary).strip() == b"arm64", "Se requiere ARM64.")
     build = command("/usr/bin/xcrun", "vtool", "-show-build", binary)

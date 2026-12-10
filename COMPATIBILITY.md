@@ -1,10 +1,10 @@
 # Compatibility
 
-| Scope | FerruBlox 0.6.1 Alpha |
+| Scope | FerruBlox 1.0.0-beta.1 |
 | --- | --- |
 | Declared | macOS 13.0 or later, Apple Silicon ARM64. The bundle and Swift package declare macOS 13, and the Rust build uses the same deployment target. |
 | Built | The packaged Mach-O has an ARM64 slice and `LC_BUILD_VERSION minos 13.0`. GitHub Actions builds and tests with the `macos-15` ARM64 runner image. |
-| Physically tested | Apple M5 Pro, macOS 27.0 (26A428). The nine sections in both app themes, launcher previews, keyboard and resizing were checked in a real desktop session. [Interactive QA](docs/QA_061.md) |
+| Physically tested | Apple M5 Pro, macOS 27.0 (26A428). First opening of a local beta copy with isolated preferences is recorded in beta QA. [Beta QA](docs/BETA_QA.md) The previous candidate covered the nine sections, launcher previews, keyboard and resizing. [Interactive QA](docs/QA_061.md) |
 | Physical verification pending | Ventura, Sonoma, Sequoia, additional Apple Silicon models, and download and first launch under Gatekeeper with a notarized build. |
 | Roblox on the test Mac | Roblox Player 0.748.0.7481526, ARM64, Roblox Corporation. The installed bundle's signature and SHA-256 matched the earlier control. The test did not start a Roblox session. |
 

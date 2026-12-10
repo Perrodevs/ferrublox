@@ -4,4 +4,4 @@ Report security problems privately to the maintainer through the FerruBlox repos
 
 FerruBlox checks Roblox Player's code signature for inspection and dispatch. The app-owned library, performance archive, profile store and FastFlags drafts have size and path controls. See the [Rust and file handling audit](docs/RUST_SECURITY_06.md) and the [Swift and integrations audit](docs/SWIFT_AUDIT_06.md) for the reviewed boundaries and remaining limitations. The [feature matrix](docs/FEATURE_MATRIX_06.md) names capabilities that are experimental or pending.
 
-This Alpha uses ad hoc code signing for local evaluation. The public distribution plan includes Developer ID signing, notarization, independent first-launch verification, and a privacy audit of the actual download. [Distribution instructions](docs/INSTALLATION.md)
+The community beta uses ad hoc code signing. Independent first-launch verification of the downloaded artifact is tracked separately from the checks performed on the local bundle. Developer ID and notarization remain pending for the notarized distribution path. [Distribution instructions](docs/INSTALLATION.md)

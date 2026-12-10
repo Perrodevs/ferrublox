@@ -11,6 +11,14 @@ elif [[ -n "$rust_flags" ]]; then
 fi
 export CARGO_ENCODED_RUSTFLAGS="$rust_flags--remap-path-prefix=$root=/FerruBlox"$'\037'"--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/Cargo"
 cargo build --locked --release -p ferrublox-ffi
+package_id="$(cargo pkgid --locked --offline -p ferrublox-ffi)"
+release_version="${package_id##*#}"
+release_version="${release_version##*@}"
+bundle_version="$(/usr/bin/plutil -extract CFBundleShortVersionString raw apps/macos/Info.plist)"
+if [[ ! "$release_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-(alpha|beta\.[0-9]+)$ || "${release_version%%-*}" != "$bundle_version" ]]; then
+    echo "Cargo release version and macOS bundle version are inconsistent." >&2
+    exit 1
+fi
 swift_args+=(-c release -Xlinker "-L$root/target/release")
 swift build "${swift_args[@]}" --product FerruBlox
 bin="$(swift build "${swift_args[@]}" --show-bin-path)/FerruBlox"
@@ -23,6 +31,8 @@ install -m 755 "$bin" "$app/Contents/MacOS/FerruBlox"
 # Drop local object-file references from the Mach-O debug symbol table before signing.
 xcrun strip -S -x "$app/Contents/MacOS/FerruBlox"
 install -m 644 apps/macos/Info.plist "$app/Contents/Info.plist"
+/usr/bin/plutil -insert FerruBloxReleaseVersion -string "$release_version" "$app/Contents/Info.plist"
+install -m 644 LICENSE "$app/Contents/Resources/LICENSE.txt"
 install -m 644 docs/CRATES_LICENSES.txt "$app/Contents/Resources/THIRD-PARTY-NOTICES.txt"
 "$root/scripts/icon" "$stage/Pliegue.iconset" "$app/Contents/Resources/FerruBlox.icns"
 test "$(lipo -archs "$app/Contents/MacOS/FerruBlox")" = arm64

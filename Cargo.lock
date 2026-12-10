@@ -48,7 +48,7 @@ dependencies = [
 
 [[package]]
 name = "ferrublox-config"
-version = "0.6.1-alpha"
+version = "1.0.0-beta.1"
 dependencies = [
  "libc",
  "serde",
@@ -58,11 +58,11 @@ dependencies = [
 
 [[package]]
 name = "ferrublox-core"
-version = "0.6.1-alpha"
+version = "1.0.0-beta.1"
 
 [[package]]
 name = "ferrublox-customization"
-version = "0.6.1-alpha"
+version = "1.0.0-beta.1"
 dependencies = [
  "ferrublox-config",
  "serde",
@@ -72,7 +72,7 @@ dependencies = [
 
 [[package]]
 name = "ferrublox-ffi"
-version = "0.6.1-alpha"
+version = "1.0.0-beta.1"
 dependencies = [
  "ferrublox-config",
  "ferrublox-core",
@@ -83,7 +83,7 @@ dependencies = [
 
 [[package]]
 name = "ferrublox-library"
-version = "0.6.1-alpha"
+version = "1.0.0-beta.1"
 dependencies = [
  "ferrublox-config",
  "ferrublox-core",
@@ -93,7 +93,7 @@ dependencies = [
 
 [[package]]
 name = "ferrublox-performance"
-version = "0.6.1-alpha"
+version = "1.0.0-beta.1"
 dependencies = [
  "serde",
  "serde_json",
